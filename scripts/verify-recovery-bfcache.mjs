@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 
 // CDP observes actual history navigation; synthetic lifecycle tests are reported separately.
-const output = '.local/r1-1'
+const output = '.local/m2'
 fs.mkdirSync(`${output}/verification`, { recursive: true })
 fs.mkdirSync(`${output}/screenshots`, { recursive: true })
 const root = path.resolve('dist')
@@ -39,7 +39,7 @@ window.__documentToken = crypto.randomUUID();
 window.__failWrites = false;
 const originalSetItem = Storage.prototype.setItem;
 Storage.prototype.setItem = function(key, value) {
-  if (key === 'stacker.demo.v1' && window.__failWrites) throw new Error('Probe quota failure');
+  if (key === 'stacker.data.v3' && window.__failWrites) throw new Error('Probe quota failure');
   return originalSetItem.call(this, key, value);
 };
 for (const type of ['pageshow', 'pagehide']) addEventListener(type, event => {
@@ -48,12 +48,13 @@ for (const type of ['pageshow', 'pagehide']) addEventListener(type, event => {
   sessionStorage.setItem('recovery-probe-events', JSON.stringify(events));
 });`
 const stateExpression = `({
+  text: document.querySelector('#teacherNotes')?.value,
   token: window.__documentToken,
   number: document.querySelector('[data-testid="stack-number"] [aria-checked="true"]')?.getAttribute('data-level'),
   status: document.querySelector('.save-status')?.textContent.trim(),
   error: document.querySelector('[role="alert"]')?.textContent.trim() ?? '',
   enabled: document.querySelector('[role="radio"]')?.disabled === false,
-  stored: JSON.parse(localStorage.getItem('stacker.demo.v1') || '{"records":{}}').records['student-1:5a-lesson-3:inClass'],
+  stored: JSON.parse(localStorage.getItem('stacker.data.v3') || '{"records":{}}').records['student-1:5a-lesson-3:inClass'],
   events: JSON.parse(sessionStorage.getItem('recovery-probe-events') || '[]'),
   notRestoredReasons: performance.getEntriesByType('navigation')[0]?.notRestoredReasons?.toJSON?.() ?? null
 })`
@@ -103,6 +104,8 @@ async function run(browser, mode, pending) {
     if (pending) {
       await evaluate('window.__failWrites = true')
       await page.getByTestId('stack-number').locator('[data-level="5"]').click()
+      await page.locator('#teacherNotes').fill('Pending text · 日本語 中文')
+      await page.locator('#teacherNotes').blur()
     }
     const before = await evaluate(stateExpression)
     assert.equal(before.number, pending ? '5' : '2')
@@ -123,6 +126,7 @@ async function run(browser, mode, pending) {
     const cached = shown?.persisted === true && shown.isTrusted && before.token === restored.token
     if (cached && pending) {
       assert.equal(restored.number, '5')
+      assert.equal(restored.text, 'Pending text · 日本語 中文')
       assert.equal(restored.status, 'Not saved')
       assert.ok(restored.error.includes('could not be saved'))
       await evaluate(
@@ -146,6 +150,7 @@ async function run(browser, mode, pending) {
     await wait(`document.querySelector('[role="radio"]')?.disabled === false`)
     const reloaded = await evaluate(stateExpression)
     assert.equal(reloaded.number, cached && pending ? '5' : '2')
+    if (cached && pending) assert.equal(reloaded.text, 'Pending text · 日本語 中文')
     assert.deepEqual(exceptions, [])
     return {
       mode,

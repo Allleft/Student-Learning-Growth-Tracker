@@ -1,7 +1,50 @@
 export type Level = 1 | 2 | 3 | 4 | 5
 export type Dimension = 'independence' | 'number' | 'complexity'
 export type Phase = 'inClass' | 'afterClass'
-export type Assessment = Record<Dimension, Level | null>
+export type AssessmentView = Phase | 'compare'
+export const textFields = [
+  'nextStep',
+  'growth',
+  'newNextStep',
+  'sentenceExample',
+  'teacherNotes',
+] as const
+export type TextField = (typeof textFields)[number]
+export type Assessment = Record<Dimension, Level | null> &
+  Partial<Record<TextField, string>> & {
+    actualNumber?: number | null
+    updatedAt?: string | null
+    rubricVersion?: 1
+  }
+export function numberLevel(n: number | null): Level | null {
+  if (n === null || !Number.isSafeInteger(n) || n < 1) return null
+  return n <= 3 ? 1 : n <= 10 ? 2 : n <= 20 ? 3 : n <= 50 ? 4 : 5
+}
+export const limitFor = (field: TextField) => (field === 'teacherNotes' ? 4000 : 2000)
+export function difference(before: Level | null, after: Level | null) {
+  return before === null || after === null ? null : after - before
+}
+export function sameRecord(a?: Assessment, b?: Assessment) {
+  if (!a || !b) return a === b
+  return (
+    dimensions.every((d) => a[d] === b[d]) &&
+    (a.actualNumber ?? null) === (b.actualNumber ?? null) &&
+    textFields.every((f) => (a[f] ?? '') === (b[f] ?? ''))
+  )
+}
+export function completeFields(value: Assessment): Assessment {
+  return {
+    actualNumber: null,
+    nextStep: '',
+    growth: '',
+    newNextStep: '',
+    sentenceExample: '',
+    teacherNotes: '',
+    updatedAt: null,
+    rubricVersion: 1,
+    ...value,
+  }
+}
 export type Completion = 'Not recorded' | 'In progress' | 'Completed'
 
 export const dimensions: Dimension[] = ['independence', 'number', 'complexity']

@@ -1,0 +1,17 @@
+# M2-R1 data integrity review
+
+| Situation                                                | Expected outcome and verification                                                                                                                                                                                                            |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A student or lesson is archived while a write is pending | The saved history remains in storage. The draft stays under its original key in this tab. Restore the owner and retry to save if the original record still matches. Both owner types have unit coverage.                                     |
+| Reset removes a new student and lesson                   | The pending record is excluded from the active snapshot. Another student can be edited without saving a dangling reference. The browser test copies the original text by reading the labelled draft, cancels discard, then confirms discard. |
+| Reset occurs while a management form is open             | The edit session expires even for identical fixture IDs and values. The old form retains its input for copying. Reopen before applying changes.                                                                                              |
+| A different record changes in the same edit session      | A fresh snapshot supplies unrelated rows. Only the target row and relevant owner baselines are compared. Global Reset intentionally checks the whole data snapshot.                                                                          |
+| The same pending assessment changes in another tab       | Existing conflict handling blocks writes and preserves the saved version and local draft separately. Retry checks the same original baseline. There is no automatic merge.                                                                   |
+| Actual number has unapplied input                        | The header shows Not saved. Escape cancels the draft. Cancelling Reset keeps it. Clear and successful Reset synchronise the input even when the stored count was already empty.                                                              |
+| Selection changes on recovery                            | The old confirmation expires. A stale form requires reopening. Neither operation can apply to the newly selected student, lesson or phase.                                                                                                   |
+
+## Scope and residual risk
+
+Web Locks coordinate participating tabs within one browser origin. A storage read followed by a write cannot provide transactional protection against a separate writer that bypasses the lock. The comparisons use business values and the editing session. They do not provide durable revision history.
+
+Unavailable drafts, unapplied counts and unsaved form input are held in memory. Copy them before closing or fully reloading the page. Reset intentionally replaces the demo dataset after a fresh valid confirmation. A permanently deleted dynamic owner cannot be recovered by the archive restore command. Same-record conflicts still need manual resolution. No cross-device synchronisation was added.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, AlertCircle, PanelLeft, RotateCcw, ChevronDown } from '@lucide/vue'
-import { classrooms } from '../fixtures/demo'
+
 import { useTracker } from '../stores/tracker'
 const tracker = useTracker()
 defineProps<{ sidebarOpen: boolean }>()
@@ -17,15 +17,17 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
     <div class="header-actions">
       <span class="demo-badge"><span></span>Demo mode</span>
       <span class="save-status" role="status"
-        ><AlertCircle v-if="tracker.saveError || tracker.dirty" :size="15" /><Check
-          v-else
+        ><AlertCircle
+          v-if="tracker.saveError || tracker.dirty || tracker.countDraft"
           :size="15"
-        />{{
-          tracker.dirty || tracker.saveError || tracker.navigationError
-            ? 'Not saved'
-            : !tracker.hasEditLock
-              ? 'Read-only tab'
-              : 'Saved on this device'
+        /><Check v-else :size="15" />{{
+          tracker.saving && !tracker.saveError
+            ? 'Saving...'
+            : tracker.dirty || tracker.countDraft || tracker.saveError || tracker.navigationError
+              ? 'Not saved'
+              : !tracker.hasEditLock
+                ? 'Read-only tab'
+                : 'Saved on this device'
         }}</span
       >
       <button
@@ -57,7 +59,11 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
           :value="tracker.classroom.id"
           @change="tracker.selectClass(($event.target as HTMLSelectElement).value)"
         >
-          <option v-for="classroom in classrooms" :key="classroom.id" :value="classroom.id">
+          <option
+            v-for="classroom in tracker.catalog.classrooms"
+            :key="classroom.id"
+            :value="classroom.id"
+          >
             Year {{ classroom.yearLevel }} · {{ classroom.name }}
           </option></select
         ><ChevronDown :size="14" aria-hidden="true" />
@@ -66,8 +72,15 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
     <span class="workspace-label"
       >Student workspace <span>/</span> <strong>Assessments</strong></span
     >
-    <span class="term-label"
-      >Term {{ tracker.lesson.term }}, {{ tracker.lesson.date.slice(0, 4) }}</span
+    <select
+      class="term-picker"
+      aria-label="Term"
+      :value="tracker.selection.term"
+      @change="tracker.selectTerm(Number(($event.target as HTMLSelectElement).value))"
     >
+      <option v-for="n in 4" :key="n" :value="n">
+        Term {{ n }}, {{ tracker.classroom.academicYear }}
+      </option>
+    </select>
   </div>
 </template>

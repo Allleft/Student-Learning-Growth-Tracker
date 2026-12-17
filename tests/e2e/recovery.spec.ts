@@ -21,7 +21,7 @@ async function failWrites(page: Page, fail: boolean) {
     if (!probe.recoveryOriginal) {
       probe.recoveryOriginal = Storage.prototype.setItem
       Storage.prototype.setItem = function (key, data) {
-        if (key === 'stacker.demo.v1' && probe.recoveryFailure)
+        if (key === 'stacker.data.v3' && probe.recoveryFailure)
           throw new Error('Simulated quota failure')
         return probe.recoveryOriginal!.call(this, key, data)
       }
@@ -49,7 +49,7 @@ async function show(page: Page) {
   await expect(page.getByRole('button', { name: 'Reset demo data' })).toBeEnabled()
 }
 async function stored(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('stacker.demo.v1')!).records)
+  return page.evaluate(() => JSON.parse(localStorage.getItem('stacker.data.v3')!).records)
 }
 const errors = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page, context }) => {
@@ -162,4 +162,179 @@ test('two real tabs block same-record conflict and retain both versions on repea
     repeatedRetryPreservedBoth: true,
     result: 'PASS',
   })
+})
+const r1 = '.local/m2-r1'
+const click = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).click()
+async function archive(p: Page, student: boolean) {
+  await click(p, student ? 'More actions for Emily Chen' : 'More lesson actions')
+  const action = student ? 'Archive student' : 'Archive lesson'
+  await click(p, action)
+  await click(p, action)
+}
+for (const scenario of ['student', 'lesson', 'record', 'reset', 'actual', 'level', 'both']) {
+  test('M2-R1 expires ' + scenario + ' confirmation on lock handoff', async ({ page, context }) => {
+    if (scenario === 'student') {
+      await page.locator('[data-student-id="student-2"]').click()
+      await choose(page, 'number', 4)
+      await page.locator('#teacherNotes').fill('Jack has a note')
+      await page.locator('[data-student-id="student-1"]').click()
+    }
+    if (scenario === 'actual') {
+      await page.locator('#actual').fill('8')
+      await click(page, 'Apply count')
+    } else if (scenario === 'level' || scenario === 'both') {
+      await page.locator('#actual').fill('12')
+      await click(page, 'Apply count')
+      if (scenario === 'both') await click(page, 'Clear Number')
+      else await choose(page, 'number', 5)
+    } else
+      await click(
+        page,
+        scenario === 'reset'
+          ? 'Reset demo data'
+          : scenario === 'lesson'
+            ? 'Clear stack selections'
+            : 'Clear entire assessment',
+      )
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const old = await dialog.locator('.primary-button').elementHandle()
+    await hide(page)
+    const b = await context.newPage()
+    await b.goto('/')
+    await expect(b.getByRole('radio').first()).toBeEnabled()
+    if (scenario === 'student' || scenario === 'lesson') await archive(b, scenario === 'student')
+    else if (scenario === 'reset') {
+      await click(b, 'Add student')
+      await b.getByLabel('First name').fill('Avery')
+      await b.getByLabel('Last name').fill('Demo')
+      await b.locator('dialog .primary-button').click()
+      await click(b, 'Add lesson')
+      await b.getByLabel('Topic').fill('New topic')
+      await b.locator('dialog .primary-button').click()
+    } else {
+      await b.locator('#teacherNotes').fill('Newer text')
+      await b.locator('#teacherNotes').blur()
+    }
+    const saved = await b.evaluate(() => localStorage.getItem('stacker.data.v3'))
+    await b.close()
+    await show(page)
+    await expect(dialog).toHaveCount(0)
+    await old.evaluate((el) => (el as HTMLButtonElement).click())
+    await expect(page.getByRole('alert')).toContainText('expired')
+    expect(await page.evaluate(() => localStorage.getItem('stacker.data.v3'))).toBe(saved)
+    if (scenario === 'student') {
+      await expect(page.locator('h1')).toHaveText('Jack Wilson')
+      expect((await stored(page))['student-2:5a-lesson-3:inClass']).toMatchObject({
+        number: 4,
+        teacherNotes: 'Jack has a note',
+      })
+    }
+    if (scenario === 'lesson')
+      await expect(page.locator('.lesson-card.active')).not.toHaveAttribute(
+        'data-lesson-id',
+        '5a-lesson-3',
+      )
+    if (scenario === 'reset') {
+      expect(saved).toContain('Avery Demo')
+      expect(saved).toContain('New topic')
+    }
+    await page.locator('main').evaluate((el) => (el.scrollTop = 0))
+    await page.screenshot({ path: r1 + '/screenshots/expired-' + scenario + '.png' })
+  })
+}
+for (const scenario of [
+  'rename',
+  'student-archive',
+  'lesson-edit',
+  'lesson-archive',
+  'student-reset',
+  'lesson-reset',
+  'archive-student',
+  'archive-lesson',
+]) {
+  test('M2-R1 protects stale form ' + scenario, async ({ page, context }) => {
+    const student = scenario === 'rename' || scenario.includes('student')
+    const menu = student ? 'More actions for Emily Chen' : 'More lesson actions'
+    const edit = student ? 'Edit student' : 'Edit lesson'
+    const archiving = scenario.startsWith('archive-')
+    const label = student ? 'First name' : 'Topic'
+    await click(page, menu)
+    await click(page, archiving ? (student ? 'Archive student' : 'Archive lesson') : edit)
+    if (!archiving) await page.getByLabel(label, { exact: true }).fill('Unsaved draft')
+    await hide(page)
+    const b = await context.newPage()
+    await b.goto('/')
+    await expect(b.getByRole('radio').first()).toBeEnabled()
+    if (scenario.endsWith('reset')) {
+      await click(b, 'Reset demo data')
+      await click(b, 'Reset demo')
+    } else if (scenario.endsWith('archive')) await archive(b, student)
+    else {
+      await click(b, menu)
+      await click(b, edit)
+      await b.getByLabel(label, { exact: true }).fill('Newest')
+      if (!student) {
+        await b.getByLabel('Date', { exact: true }).fill('2026-09-10')
+        await b.locator('dialog select').selectOption('3')
+      }
+      await click(b, 'Save changes')
+    }
+    const saved = await b.evaluate(() => localStorage.getItem('stacker.data.v3'))
+    await b.close()
+    await show(page)
+    await expect(page.locator('dialog .primary-button')).toBeDisabled()
+    await expect(page.locator('dialog [role=alert]')).toContainText('reopen')
+    if (!archiving) {
+      await expect(page.getByLabel(label, { exact: true })).toHaveValue('Unsaved draft')
+      await page
+        .locator('dialog form')
+        .evaluate((form) => (form as HTMLFormElement).requestSubmit())
+    }
+    await page.locator('dialog .primary-button').evaluate((el) => (el as HTMLButtonElement).click())
+    expect(await page.evaluate(() => localStorage.getItem('stacker.data.v3'))).toBe(saved)
+    await page.screenshot({ path: r1 + '/screenshots/form-' + scenario + '.png' })
+    await click(page, 'Cancel')
+    if (scenario === 'rename') await expect(page.locator('h1')).toHaveText('Newest Chen')
+  })
+}
+test('M2-R1 detached dynamic draft survives external reset and can be copied or explicitly discarded', async ({
+  page,
+  context,
+}) => {
+  await click(page, 'Add student')
+  await page.getByLabel('First name').fill('Avery')
+  await page.getByLabel('Last name').fill('Example')
+  await page.locator('dialog .primary-button').click()
+  await click(page, 'Add lesson')
+  await page.getByLabel('Topic').fill('Temporary lesson')
+  await page.locator('dialog .primary-button').click()
+  await failWrites(page, true)
+  await page.locator('#teacherNotes').fill('Keep this draft until copied')
+  await page.locator('#teacherNotes').blur()
+  await hide(page)
+  const b = await context.newPage()
+  await b.goto('/')
+  await click(b, 'Reset demo data')
+  await click(b, 'Reset demo')
+  await b.close()
+  await failWrites(page, false)
+  await show(page)
+  await expect(page.locator('summary')).toContainText('Avery Example')
+  await expect(page.locator('summary')).toContainText('Temporary lesson')
+  await page.locator('summary').click()
+  await expect(page.locator('details pre')).toContainText(
+    'Teacher notes — Keep this draft until copied',
+  )
+  await expect(page.locator('.save-status')).toHaveText('Not saved')
+  await page.screenshot({ path: r1 + '/screenshots/unavailable-draft.png' })
+  await choose(page, 'number', 5)
+  expect(JSON.stringify(await stored(page))).not.toContain('Keep this draft')
+  await click(page, 'Discard unavailable draft')
+  await click(page, 'Cancel')
+  await expect(page.locator('details')).toBeVisible()
+  await click(page, 'Discard unavailable draft')
+  await click(page, 'Discard draft')
+  await expect(page.locator('details')).toHaveCount(0)
+  await expect(page.locator('.save-status')).toHaveText('Saved on this device')
 })

@@ -1,0 +1,384 @@
+.term-picker {
+  font-size: 13px;
+  color: var(--accent);
+  padding: 6px 4px;
+  background: white;
+  border: 0;
+  margin-left: auto;
+}
+.tools,
+.archive-line,
+.manager-menu,
+.comparison header,
+.count-field > div,
+.details-grid h3,
+.manager .secondary-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.roster-row {
+  position: relative;
+}
+.student-item {
+  padding-right: 34px;
+}
+.row-actions {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.student-item-info,
+.student-profile h1,
+.lesson-title,
+.manager,
+.archive-line span,
+.comparison dd {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.lesson-scroll-buttons .add-lesson {
+  min-height: 30px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.phase-switch button {
+  min-width: 96px;
+  padding-inline: 10px;
+}
+.assessment-footer {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.assessment-footer .recorded-count {
+  margin-right: auto;
+}
+.empty-panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+  padding: 40px;
+  margin: 12px 0;
+}
+.empty-panel h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.empty-panel p,
+.compare-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 8px 0 16px;
+}
+.empty-panel button {
+  margin: 8px;
+}
+.details-grid,
+.comparison {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--border);
+  padding: 24px 26px;
+  min-width: 0;
+}
+.details-grid,
+.form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.details-grid h3,
+.comparison h3 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.25px;
+  color: #25463f;
+}
+.details-grid label,
+.manager label,
+.comparison dt {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 16px;
+  color: #304a44;
+}
+.details-grid textarea,
+.details-grid input,
+.manager input,
+.manager select {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  font:
+    400 15px/1.5 'Segoe UI',
+    sans-serif;
+  border: 1px solid #cbd8d3;
+  background: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  color: #203531;
+}
+.details-grid textarea {
+  resize: vertical;
+  min-height: 86px;
+  scroll-margin: 145px;
+}
+.details-grid small,
+.comparison small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+}
+.writing small {
+  text-align: right;
+}
+.count-field > div {
+  align-items: end;
+}
+.count-field button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.invalid {
+  color: #9b4018 !important;
+}
+.manager,
+.confirm-dialog {
+  max-width: min(490px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+}
+.manager-menu,
+.archive-line {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.archive-line {
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  font-size: 14px;
+}
+.archive-line span {
+  flex: 1;
+}
+.dialog-actions {
+  flex-wrap: wrap;
+}
+.manager .dialog-actions {
+  margin-top: 22px;
+}
+.comparison {
+  container-type: inline-size;
+}
+.comparison table {
+  width: 100%;
+  margin: 14px 0 10px;
+  text-align: left;
+  table-layout: fixed;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.comparison th,
+.comparison td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.comparison th {
+  font-weight: 600;
+}
+.comparison thead {
+  background: #f2f6f4;
+  color: #49635b;
+}
+.comparison td:last-child {
+  font-weight: 600;
+  color: #586965;
+}
+.comparison td.up {
+  color: #26704c;
+}
+.comparison td.down {
+  color: #956019;
+}
+.compare-columns {
+  display: grid;
+  gap: 24px;
+}
+.compare-columns > section {
+  min-width: 0;
+}
+.comparison header {
+  padding: 6px 0 12px;
+  flex-wrap: wrap;
+}
+.comparison header button {
+  margin-left: auto;
+  color: var(--accent);
+}
+.readonly-stacks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.readonly-stacks .stack-level {
+  height: 68px;
+  padding: 4px 5px;
+  font-size: 15px;
+  opacity: 1;
+  cursor: default;
+  pointer-events: none;
+}
+.readonly-stacks .tier-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.readonly-stacks .stack-title {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+}
+.readonly-stacks .tier-check {
+  height: 16px;
+  width: 16px;
+  right: 3px;
+  top: 3px;
+}
+.readonly-stacks .tier-check svg {
+  width: 14px;
+}
+.readonly-stacks [data-testid='stack-number'] .tier-label {
+  font-size: 18px;
+}
+.comparison dd {
+  white-space: pre-wrap;
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+@container (min-width: 1030px) {
+  .compare-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .readonly-stacks .stack-level {
+    padding: 17px 2px 2px;
+    font-size: 14px;
+  }
+}
+@container (max-width: 590px) {
+  .readonly-stacks {
+    grid-template-columns: 1fr;
+  }
+  .readonly-stacks .stack-level {
+    height: 50px;
+    min-height: 50px;
+  }
+  .comparison table {
+    font-size: 12px;
+  }
+  .comparison th,
+  .comparison td {
+    padding: 8px 3px;
+  }
+}
+@media (max-width: 1050px) {
+  .phase-switch button {
+    min-width: 84px;
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .phase-switch button svg {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .details-grid,
+  .comparison {
+    padding: 16px;
+  }
+  .details-grid {
+    grid-template-columns: 1fr;
+  }
+  .phase-bar {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .phase-switch {
+    width: 100%;
+  }
+  .phase-switch button {
+    min-width: 0;
+    flex: 1;
+    white-space: nowrap;
+  }
+  .term-picker {
+    font-size: 12px;
+  }
+  .lesson-scroll-buttons {
+    gap: 0;
+  }
+  .lesson-scroll-buttons .icon-button {
+    width: 30px;
+    min-width: 30px;
+  }
+  .assessment-footer .recorded-count {
+    width: 100%;
+  }
+  .form-pair {
+    gap: 10px;
+  }
+  .manager {
+    padding: 18px;
+  }
+}
+.term-picker {
+  margin-right: 18px;
+}
+.comparison .empty-side {
+  min-height: 24px;
+  margin: 0 0 8px;
+}
+@media (max-width: 700px) {
+  .header-actions .demo-badge {
+    display: none;
+  }
+  .header-actions .save-status {
+    display: flex;
+    font-size: 11px;
+  }
+  .term-picker {
+    margin-right: 8px;
+  }
+  .class-switcher {
+    max-width: 60vw;
+  }
+  .lesson-scroll-buttons .icon-button {
+    padding: 4px;
+  }
+}
+
+@container (max-width:590px) {
+  .comparison th:first-child {
+    width: 30%;
+  }
+  .comparison th:last-child {
+    width: 21%;
+  }
+  .comparison table {
+    line-height: 1.5;
+  }
+}
+.lesson-card strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.student-profile > div {
+  min-width: 0;
+}
+.details-grid label {
+  line-height: 1.5;
+}

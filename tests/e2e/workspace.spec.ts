@@ -15,7 +15,8 @@ const lesson = (page: Page, topic: string) =>
 const student = (page: Page, name: string) =>
   page
     .getByRole('complementary', { name: 'Student list' })
-    .getByRole('button', { name: new RegExp(name) })
+    .locator('.student-item')
+    .filter({ hasText: name })
 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = []
@@ -116,11 +117,14 @@ test('partial and empty assessments remain null after reload; explicit clear con
   await page.reload()
   await expect(selected(page, 'independence')).toHaveAttribute('data-level', '1')
   await expect(selected(page, 'number')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Clear phase', exact: true }).click()
+  await page.getByRole('button', { name: 'Clear stack selections', exact: true }).click()
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(selected(page, 'independence')).toHaveCount(1)
-  await page.getByRole('button', { name: 'Clear phase', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Clear phase', exact: true }).click()
+  await page.getByRole('button', { name: 'Clear stack selections', exact: true }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Clear stack selections', exact: true })
+    .click()
   await expect(page.locator('.phase-bar')).toContainText('Not recorded')
 })
 
@@ -163,13 +167,13 @@ test('write failure keeps edits and retry persists them', async ({ page }) => {
 })
 
 test('corrupt storage is protected until reset, with a cancel escape', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('stacker.demo.v1', '{"version":99}'))
+  await page.evaluate(() => localStorage.setItem('stacker.data.v3', '{"version":99}'))
   await page.reload()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(stack(page, 'number').getByRole('radio').first()).toBeDisabled()
   await page.getByRole('button', { name: 'Reset demo data' }).click()
   await page.keyboard.press('Escape')
-  expect(await page.evaluate(() => localStorage.getItem('stacker.demo.v1'))).toBe('{"version":99}')
+  expect(await page.evaluate(() => localStorage.getItem('stacker.data.v3'))).toBe('{"version":99}')
   await page.getByRole('button', { name: 'Reset demo data' }).click()
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -177,7 +181,7 @@ test('corrupt storage is protected until reset, with a cancel escape', async ({ 
 })
 
 test('30 students × two phases preserve all 60 identifiable records', async ({ page }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(180_000)
   await lesson(page, 'Daily Routine').click()
   const entries = page.locator('.student-item')
   const expected: Record<string, { independence: number; number: number; complexity: number }> = {}
@@ -196,15 +200,26 @@ test('30 students × two phases preserve all 60 identifiable records', async ({ 
         complexity: ((index * 2 + offset) % 5) + 1,
       }
       for (const [dimension, value] of Object.entries(values)) await choose(page, dimension, value)
+      await page.locator('#teacherNotes').fill('Record ' + index + ' ' + phase + ' · こんにちは')
       expected[`student-${index + 1}:5a-lesson-6:${phase}`] = values
     }
   }
+  await page.locator('#teacherNotes').blur()
   await page.reload()
   const records = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('stacker.demo.v1')!).records as Record<string, unknown>,
+    () => JSON.parse(localStorage.getItem('stacker.data.v3')!).records as Record<string, unknown>,
   )
   expect(Object.keys(records).filter((key) => key.includes(':5a-lesson-6:'))).toHaveLength(60)
-  for (const [key, value] of Object.entries(expected)) expect(records[key], key).toEqual(value)
+  for (const [key, value] of Object.entries(expected))
+    expect(records[key], key).toMatchObject({
+      ...value,
+      teacherNotes:
+        'Record ' +
+        (Number(key.split(':')[0]?.slice(8)) - 1) +
+        ' ' +
+        key.split(':')[2] +
+        ' · こんにちは',
+    })
   mkdirSync('.local/r1/verification', { recursive: true })
   writeFileSync(
     '.local/r1/verification/assessment_60_records.json',
@@ -231,6 +246,9 @@ test('30 students × two phases preserve all 60 identifiable records', async ({ 
           exact: true,
         })
         .click()
+      await expect(page.locator('#teacherNotes')).toHaveValue(
+        'Record ' + index + ' ' + phase + ' · こんにちは',
+      )
       for (const [dimension, value] of Object.entries(
         expected[`student-${index + 1}:5a-lesson-6:${phase}`]!,
       ))
