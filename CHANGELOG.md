@@ -1,5 +1,11 @@
 # Stacker changelog
 
+## 1.0.0-rc.2
+
+- Add a separately stored 2026 practice year with 85 fictional students, 96 lessons, varied reflections and Japanese examples.
+- Keep normal and prior sample records intact. Include the full-year class trend in the 2026 sample.
+- Add independent dataset checks, real storage and performance probes and bilingual extraction help.
+
 ## 1.0.0-rc.1
 
 - Freeze the M4 learning workflows and display the candidate version in the student sidebar.

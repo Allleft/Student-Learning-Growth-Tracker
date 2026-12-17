@@ -1,10 +1,12 @@
 # Stacker · Student Learning Growth Tracker
 
-**Stacker 1.0.0-rc.1** is a local Windows demo candidate for fictional data only. See [release notes](docs/RELEASE_NOTES_1.0.0_RC1.md), [five-minute walkthrough](docs/FIVE_MINUTE_DEMO_EN.md), [build instructions](docs/RC1_PORTABLE_PACKAGE.md) and [verification](docs/RC1_COMPLETION_REPORT.md).
+**Stacker 1.0.0-rc.2** is a local Windows demo candidate for fictional data only. See [dataset design](docs/DATASET_DESIGN.md), [five-minute walkthrough](docs/FIVE_MINUTE_DEMO_EN.md), [build instructions and verification](docs/RC2_COMPLETION_REPORT.md).
 
 Teachers can extract the separate Windows ZIP and double-click **Start Stacker.cmd**. Keep the window open and visit **http://127.0.0.1:8159**. Use **Stop Stacker.cmd** when saved. The illustrated guides in the package work offline. Storage stays in that browser profile on that device. Other addresses, including localhost or ports 8157 and 8158, have separate data. Copying a ZIP cannot transfer records. Clearing site data can erase them.
 
 A local, teacher-facing demo for recording student reflections across **Independence**, **Number**, and **Complexity**. The three interactive Stacks preserve the paper rubric's five levels, pastel colors, labels, bottom headings, and top-to-bottom order.
+
+**2026 sample** — Choose **Explore sample data → Load full-year sample data**, then **Students → Progress → All Terms**. Explore 85 fictional students, three classes and 32 lessons per class. Each classroom has four terms. In Lessons, use 5A, Term 4, Final Presentation to try the unfinished queue. The full-year data uses its own `sample.2026.v1.` keys. Check the banner before resetting. Stop the previous Stacker copy before starting this version. Only one copy can use 8159.
 
 **M4 adds individual Progress and class Analytics.** Choose **Explore sample data** to try two terms of fictional history without changing your normal records. Open Students → Progress for latest levels, a chart or table, matched changes and a timeline. Open Analytics to inspect the lesson distribution and its contributing students. All summaries use saved records.
 
@@ -88,4 +90,4 @@ See [M1 implementation](docs/M1_IMPLEMENTATION.md), [M1 test report](docs/M1_TES
 
 Only fictional students are included. The supplied paper screenshot is a visual reference and is **not copied into this repository**. Reference material, local evidence, credentials, browser output, dependencies, and build output are ignored by Git. No telemetry, external runtime services, or external fonts are used.
 
-RC.1 is reviewed on `release/v1.0.0-rc.1` against `main`. Future work requires independent approval.
+RC.2 is reviewed on `release/v1.0.0-rc.2` against `main`. Future work requires independent approval.
