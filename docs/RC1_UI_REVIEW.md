@@ -1,0 +1,9 @@
+# RC.1 visual review
+
+The candidate preserves the green brand, paper rubric labels, five tier colors, hierarchy and left roster. The student sidebar shows the application version. A more specific confirmation identifies the workspace being reset and explains retention of the migration backup. The sample banner and exit control distinguish practice from the normal demo. Save failure showed Not saved and Retry save while retaining the pending choice.
+
+The review covers In Class and After Class, Compare and reflection, student and lesson dialogs, archive and restore, attendance, queue start and summary, timeline and chart modes, class distributions, student lists, sample reset and error states. Screenshots came from the localhost production package with fictional data. Desktop and small-screen captures were inspected as contact sheets with selected full-size checks.
+
+Chromium width measurements cover Students, Progress, Analytics and Lessons at 1920×1080, 1440×900, 1366×768, 1280×800, 1180×820, 1024×768 and 390×844. No document or main workspace overflow exceeded the one-pixel tolerance. The small-screen drawer can remain open after shrinking an existing desktop session. The probe closes it before recording the underlying content. Touch, keyboard and reduced-motion paths were exercised. Full assistive technology certification remains out of scope.
+
+Both offline HTML guides load five relative images. Print preview generated five A4 pages per language. Capture 01 is the actual extracted folder viewed through Chromium. Capture 02 is the launcher's real output log viewed in Chromium, including intentional error tests. Neither image claims to show a native Windows desktop. Other numbered screenshots show the portable app or its offline guides. No teacher feedback was simulated.

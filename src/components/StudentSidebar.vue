@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { version } from '../../package.json'
 import { computed, ref, watch, nextTick } from 'vue'
 import { Search, Ellipsis, Plus, Archive, X } from '@lucide/vue'
 import { initials } from '../fixtures/demo'
@@ -107,7 +108,7 @@ function selectStudent(id: string) {
     <div class="sidebar-footer">
       <span class="small-mark" aria-hidden="true">s.</span>
       <div>
-        <strong>A little progress, every lesson.</strong
+        <strong>Stacker v{{ version }}</strong
         ><span>Fictional students · Local demo</span>
       </div>
     </div>
