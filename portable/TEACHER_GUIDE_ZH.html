@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stacker · 教师指南</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #edf4f0;
+        color: #223d38;
+        font:
+          16px/1.52 'Segoe UI',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        max-width: 920px;
+        margin: auto;
+      }
+      section {
+        background: white;
+        margin: 26px 0;
+        padding: clamp(18px, 5vw, 50px);
+        border-radius: 18px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #cbded7;
+        padding-bottom: 10px;
+        color: #216458;
+        font-weight: 600;
+      }
+      header b {
+        font-size: 23px;
+        letter-spacing: -1px;
+      }
+      h1 {
+        font-size: clamp(26px, 4vw, 36px);
+        line-height: 1.14;
+        color: #114d40;
+        margin: 22px 0 12px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 14px 0 4px;
+        color: #156251;
+      }
+      p {
+        margin: 0 0 10px;
+      }
+      img {
+        width: 100%;
+        display: block;
+        max-height: 435px;
+        object-fit: contain;
+        margin: 18px auto;
+        border: 1px solid #dae6df;
+        border-radius: 8px;
+      }
+      aside {
+        border-left: 4px solid #b48528;
+        background: #fff5d9;
+        padding: 11px 16px;
+        border-radius: 3px;
+        color: #563e13;
+      }
+      b {
+        color: #165747;
+      }
+      footer {
+        font-size: 12px;
+        color: #4f6e66;
+        margin-top: 18px;
+      }
+      a {
+        color: inherit;
+      }
+      kbd {
+        border: 1px solid #adbbb6;
+        border-radius: 4px;
+        padding: 1px 4px;
+      }
+      @page {
+        size: A4;
+        margin: 14mm;
+      }
+      @media print {
+        body {
+          background: white;
+          font-size: 10.5pt;
+        }
+        section {
+          margin: 0;
+          padding: 0;
+          break-before: page;
+        }
+        section:first-child {
+          break-before: auto;
+        }
+        img {
+          max-height: 111mm;
+          margin: 4mm auto;
+        }
+        h1 {
+          font-size: 21pt;
+        }
+        h2 {
+          font-size: 12pt;
+        }
+        aside {
+          border: 1px solid #856018;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section>
+        <header><b>stacker.</b><span>教师指南　01 / 05</span></header>
+        <h1>开始第一份评估</h1>
+        <p>
+          将整个 ZIP 解压到一个文件夹。双击 <b>Start Stacker.cmd</b>，保持启动窗口打开。窗口显示
+          ready 后，若浏览器没有自动打开，可在 Edge 或 Chrome 输入 <b>http://127.0.0.1:8159</b>。
+        </p>
+        <img alt="开始第一份评估" src="images/05_InClass_Assessment.png" />
+        <h2>打开演示班级</h2>
+        <p>
+          点 <b>Explore sample data</b>（小屏幕上为烧瓶图标），确认显示样本提示条。在 Students 选择
+          5A、Term 1，搜索 Emily Chen，选择 Lesson 3 · Animals。
+        </p>
+        <h2>填写三列等级</h2>
+        <p>
+          选择 <b>In Class</b>，按独立程度、数量、表达复杂度依次选择一项。最宽的底层是 1，顶层是
+          5。Emily 的原始记录为 2、3、2。等待出现 Saved on this device。
+        </p>
+        <aside>两个工作区都只能使用虚构资料。样本区提供更多练习课程，顶部有专门提示。</aside>
+        <footer>Stacker 1.0.0-rc.1　·　仅供虚构数据演示　·　127.0.0.1:8159</footer>
+      </section>
+      <section>
+        <header><b>stacker.</b><span>教师指南　02 / 05</span></header>
+        <h1>比较课中与课后</h1>
+        <p>
+          询问学生练习后有哪些不同。选择 <b>After Class</b> 录入第二次自评，点
+          <b>Compare</b> 对照两个阶段。
+        </p>
+        <img alt="比较课中与课后" src="images/07_Compare.png" />
+        <h2>保留学生原话</h2>
+        <p>
+          点 Edit In Class 填写下一步计划。在 After Class 填写 My growth 和 My new next
+          step。在三列下方填写例句及 Teacher notes。
+        </p>
+        <h2>录入实际数量</h2>
+        <p>
+          在 Actual number 中输入正整数，例如 17，点 Apply
+          count。若数量与等级不符，核对提示后再确认或取消。
+        </p>
+        <h2>新增学生和课程</h2>
+        <p>
+          点 Students 和 Lessons
+          旁的加号，分别输入虚构姓名、课题、学期、编号及日期。用三个点编辑或归档。进入 Archived
+          students 或 Archived lessons 可恢复。
+        </p>
+        <aside>空白代表没有记录。等级变化反映学生对当次任务的自评。</aside>
+        <footer>Stacker 1.0.0-rc.1　·　仅供虚构数据演示　·　127.0.0.1:8159</footer>
+      </section>
+      <section>
+        <header><b>stacker.</b><span>教师指南　03 / 05</span></header>
+        <h1>连续录入全班记录</h1>
+        <p>
+          打开 <b>Lessons</b>，核对课程和阶段，点
+          <b>Quick Entry</b>。录入前先看清学生姓名。可直接点击三列，也可使用键盘。
+        </p>
+        <img alt="连续录入全班记录" src="images/10_Quick_Entry.png" />
+        <h2>键盘操作</h2>
+        <p>
+          依次按 2、3、2、Enter 保存并进入下一人。Backspace 回到上一列，S 跳过，Esc
+          退出。填写备注或操作对话框时需先完成当前操作。也可直接点 Save &amp; Next。
+        </p>
+        <h2>处理未完成记录</h2>
+        <p>
+          Previous 返回上一人，Next incomplete 前往下一条未完成记录，Skip 跳过。在汇总页点 Review
+          incomplete，或在班级概览筛选 Incomplete、点 Continue incomplete。
+        </p>
+        <h2>记录缺席</h2>
+        <p>
+          在 In Class 点 Mark absent，核实姓名后确认。保留已录入内容，课后仍可补做。误标时选择
+          Remove absence。
+        </p>
+        <aside>调整 Number 后若出现确认提示，先核对原实际数量。取消会保留原数量。</aside>
+        <footer>Stacker 1.0.0-rc.1　·　仅供虚构数据演示　·　127.0.0.1:8159</footer>
+      </section>
+      <section>
+        <header><b>stacker.</b><span>教师指南　04 / 05</span></header>
+        <h1>回顾个人学习过程</h1>
+        <p>
+          进入 <b>Students → Progress</b>，选择本学期 Current Term、全部学期 All Terms 或日期范围
+          Custom Range。最新等级卡片分别显示来源课程。
+        </p>
+        <img alt="回顾个人学习过程" src="images/14_Learning_Trends.png" />
+        <h2>查看折线图</h2>
+        <p>
+          切换 In Class 与 After
+          Class。点击图例隐藏或恢复曲线，指向图表查看说明。断线表示缺失或课堂缺席。点 Phase
+          comparison 对比同一维度。
+        </p>
+        <h2>核对原始记录</h2>
+        <p>
+          点击数据点或 Table 中的链接进入原评估，再用 Back to Progress 返回。选择 Higher、Same 或
+          Lower 查看配对课程，点 Open Compare。
+        </p>
+        <h2>阅读反思</h2>
+        <p>在 Learning Timeline 展开课程，对照学生反思和教师备注。需要修改时进入原评估。</p>
+        <aside>不同课程的任务难度可能不同。建议结合学生的实际表达讨论变化。</aside>
+        <footer>Stacker 1.0.0-rc.1　·　仅供虚构数据演示　·　127.0.0.1:8159</footer>
+      </section>
+      <section>
+        <header><b>stacker.</b><span>教师指南　05 / 05</span></header>
+        <h1>查看全班并结束演示</h1>
+        <p>
+          打开
+          <b>Analytics</b>，核对班级、学期、课程和阶段。每层显示人数及其占该维度有效记录的比例。
+        </p>
+        <img alt="查看全班并结束演示" src="images/18_Distribution.png" />
+        <h2>找到对应学生</h2>
+        <p>
+          点击有记录的层，查看名单，通过 Open assessment 或 View progress
+          查看详情后返回。请看人数和百分比判断分布，层宽只表示等级结构。
+        </p>
+        <h2>安全重置演示</h2>
+        <p>
+          确认样本提示条存在后，才用 Reset demo data 重置样本。点 Return to my records
+          返回普通工作区。在普通区重置会替换普通区记录。
+        </p>
+        <h2>排查与关闭</h2>
+        <p>
+          只读时关闭原编辑标签，再点 Enable editing。保存失败时保留页面并点 Retry
+          save。端口占用时请联系协助人员。确认保存后关闭应用标签，双击 Stop Stacker.cmd
+          或关闭启动窗口。
+        </p>
+        <aside>
+          记录留在本机当前浏览器的相应资料和地址下。复制文件夹不会带走记录。切换端口、localhost、浏览器或资料可能看到不同内容。清除站点数据可能丢失记录。
+        </aside>
+        <footer>Stacker 1.0.0-rc.1　·　仅供虚构数据演示　·　127.0.0.1:8159</footer>
+      </section>
+    </main>
+  </body>
+</html>

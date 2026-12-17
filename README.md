@@ -1,5 +1,9 @@
 # Stacker · Student Learning Growth Tracker
 
+**Stacker 1.0.0-rc.1** is a local Windows demo candidate for fictional data only. See [release notes](docs/RELEASE_NOTES_1.0.0_RC1.md), [five-minute walkthrough](docs/FIVE_MINUTE_DEMO_EN.md), [build instructions](docs/RC1_PORTABLE_PACKAGE.md) and [verification](docs/RC1_COMPLETION_REPORT.md).
+
+Teachers can extract the separate Windows ZIP and double-click **Start Stacker.cmd**. Keep the window open and visit **http://127.0.0.1:8159**. Use **Stop Stacker.cmd** when saved. The illustrated guides in the package work offline. Storage stays in that browser profile on that device. Other addresses, including localhost or ports 8157 and 8158, have separate data. Copying a ZIP cannot transfer records. Clearing site data can erase them.
+
 A local, teacher-facing demo for recording student reflections across **Independence**, **Number**, and **Complexity**. The three interactive Stacks preserve the paper rubric's five levels, pastel colors, labels, bottom headings, and top-to-bottom order.
 
 **M4 adds individual Progress and class Analytics.** Choose **Explore sample data** to try two terms of fictional history without changing your normal records. Open Students → Progress for latest levels, a chart or table, matched changes and a timeline. Open Analytics to inspect the lesson distribution and its contributing students. All summaries use saved records.
@@ -46,7 +50,7 @@ The following describes the normal starter dataset. The extended sample has 16 l
 - Null means unrecorded; levels are not converted into grades, averages, or rankings.
 - Schema V4 uses `stacker.data.v4`. A verified migration from V1, V2 or V3 keeps the source key and adds an empty attendance map. Close older app versions before upgrading. Read [migration](docs/M3_MIGRATION.md) before resetting.
 - Stack selections save immediately. Text is marked pending on input and saved after 400 ms of inactivity or on leaving the field. A failed write keeps edits in memory and displays **Retry save**. Avoid closing or refreshing until saving succeeds.
-- Recovery merges pending edits with the latest stored records. If another tab changed the same assessment, saving is explicitly blocked and local selections remain visible; Retry rechecks without choosing a winner. There is no automatic conflict-resolution UI. Reset is a confirmed reset of all demo data, not a merge operation.
+- Recovery merges pending edits with the latest stored records. If another tab changed the same assessment, saving is explicitly blocked and local selections remain visible; Retry rechecks without choosing a winner. There is no automatic conflict-resolution UI. A confirmed reset replaces the selected workspace and removes its old active V1/V2 and V3 keys after the V4 write. It retains the pre-V4 migration backup.
 - Corrupt/unsupported data is preserved, with editing disabled until loading succeeds or the user explicitly resets the demo.
 - Use the reset icon in the top bar, then **Reset demo**, to restore the original fixtures. Cancel leaves changes intact.
 - Only one tab may edit at a time, protected by an exclusive browser Web Lock. Other tabs explicitly show **Read-only** while remaining available for browsing. Close the editing tab and choose **Enable editing** in the other tab to reload the latest records and continue safely. Browser support for Web Locks is required to edit.
@@ -84,4 +88,4 @@ See [M1 implementation](docs/M1_IMPLEMENTATION.md), [M1 test report](docs/M1_TES
 
 Only fictional students are included. The supplied paper screenshot is a visual reference and is **not copied into this repository**. Reference material, local evidence, credentials, browser output, dependencies, and build output are ignored by Git. No telemetry, external runtime services, or external fonts are used.
 
-M4 is reviewed on `feature/m4-analytics` against `main`. Future work requires independent approval.
+RC.1 is reviewed on `release/v1.0.0-rc.1` against `main`. Future work requires independent approval.

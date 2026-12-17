@@ -16,3 +16,14 @@ Use the [fictional sample](DEMO_GUIDE_EN.md). Confirm the sample banner before m
 | 10. Find the students at one level and check the count |                 |        |                  |                  |                         |
 
 After the trial confirm the sample banner, reset only the sample if desired and return to normal records. This is an unfilled observation sheet. No teacher outcomes have been collected.
+
+## Feedback after the trial
+
+| Observation                                                 | Teacher’s own words or anonymous notes |
+| ----------------------------------------------------------- | -------------------------------------- |
+| Starting the extracted app and finding the practice set     |                                        |
+| Most useful classroom task                                  |                                        |
+| Hardest step and any help needed                            |                                        |
+| Understanding of saved status, reset scope and missing data |                                        |
+| Changes needed before another trial                         |                                        |
+| Closing and reopening the same records                      |                                        |

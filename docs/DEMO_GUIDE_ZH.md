@@ -1,6 +1,6 @@
 # Stacker 教师演示指南
 
-仅使用虚构资料。打开 [Stacker](http://127.0.0.1:8157)，选择 **Explore sample data**。看到样本提示条和 **Return to my records** 后再演示。如原工作区有待保存内容，先处理保存或重试。只有确认在样本模式且可以丢弃样本修改时，才使用 **Reset demo data → Reset demo**。
+仅使用虚构资料。解压教师包并双击 **Start Stacker.cmd**，打开 [Stacker](http://127.0.0.1:8159)，选择 **Explore sample data**。看到样本提示条和 **Return to my records** 后再演示。如原工作区有待保存内容，先处理保存或重试。只有确认在样本模式且可以丢弃样本修改时，才使用 **Reset demo data → Reset demo**。
 
 1. 在 Students 选择 5A、Term 1、Emily Chen、Lesson 3 · Animals。In Class 的 Independence、Number、Complexity 分别为 **2 / 3 / 2**。读一读学生的下一步计划。
 2. 切换 After Class，核对 **3 / 4 / 2**。打开 Compare，找出保持相同等级的维度，并查看原例句和教师备注。
@@ -12,3 +12,5 @@
 8. 重复演示前，确认样本提示条仍然可见，重置样本后重新选择起始课程。结束时点击 **Return to my records** 返回原工作区。
 
 等级变化描述学生针对具体任务记录的自评。课程难度可能不同，不能据此换算成绩或推断教学效果。
+
+确认保存后双击 **Stop Stacker.cmd**。开发端口 8157 使用独立浏览器记录。教师包内的 TEACHER_GUIDE_ZH.html 支持离线阅读和打印。
