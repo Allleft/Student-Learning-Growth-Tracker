@@ -45,11 +45,37 @@ function leave() {
   }
   w.exit()
 }
+function numberDecision(id: number, level: Level) {
+  return { id, level, batch: w.batch, key: t.currentKey, generation: t.generation }
+}
+let decision: ReturnType<typeof numberDecision> | undefined
+watch(
+  () => t.levelResult,
+  (result) => {
+    if (!decision || result?.id !== decision.id || result.outcome === 'save-failed') return
+    const request = decision
+    decision = undefined
+    if (
+      result.outcome === 'confirmed' &&
+      request.batch === w.batch &&
+      request.key === t.currentKey &&
+      request.generation === t.generation &&
+      !blocked.value &&
+      t.current.number === request.level &&
+      t.current.actualNumber == null
+    ) {
+      w.error = ''
+      w.position = dimensions.indexOf('complexity')
+    }
+  },
+  { flush: 'sync' },
+)
 function choose(index: number, value: Level | null) {
-  if (blocked.value || t.confirmation || composing) return
+  if (blocked.value || t.confirmation || composing || failed.value) return
   w.edited()
-  t.setLevel(dimensions[index]!, value)
-  w.position = t.confirmation || value === null ? index : index + 1
+  const id = t.setLevel(dimensions[index]!, value)
+  w.position = id !== undefined || value === null ? index : index + 1
+  if (id !== undefined && value !== null) decision = numberDecision(id, value)
 }
 function act(event: MouseEvent, operation: Parameters<typeof w.move>[0] | 'attendance') {
   const owner = (event.currentTarget as HTMLButtonElement).parentElement?.dataset.owner
@@ -134,6 +160,8 @@ onMounted(() => {
   window.addEventListener('compositionend', end)
 })
 onBeforeUnmount(() => {
+  if (decision) t.closeAction(decision.id, true)
+  decision = undefined
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('compositionstart', begin)
   window.removeEventListener('compositionend', end)

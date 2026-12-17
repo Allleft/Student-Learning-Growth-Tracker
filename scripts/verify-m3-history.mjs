@@ -48,6 +48,7 @@ for (const type of ['pageshow', 'pagehide']) addEventListener(type, event => {
   sessionStorage.setItem('recovery-probe-events', JSON.stringify(events));
 });`
 const stateExpression = `({
+  position:document.querySelector('.entry-focus')?.getAttribute('data-testid'),
   dialog:document.querySelector('dialog[open]')?.innerText??null,
   disabled:document.querySelector('dialog .primary-button')?.disabled,
   name:document.querySelector('h1')?.textContent,
@@ -105,11 +106,19 @@ async function run(browser, mode, scenario) {
     await cdp.send('Page.navigate', { url: origin })
     await wait(`document.querySelector('[role="radio"]')?.disabled === false`)
     const click = (p, name) => p.getByRole('button', { name, exact: true }).click()
+    if (scenario === 'number') {
+      await page.locator('#actual').fill('12')
+      await click(page, 'Apply count')
+    }
     await click(page, 'Lessons')
     await click(page, 'Quick Entry')
     if (scenario === 'attendance') await click(page, 'Mark absent')
+    if (scenario === 'number') {
+      await page.keyboard.type('22')
+      await page.locator('dialog .primary-button').waitFor()
+    }
     const before = await evaluate(stateExpression)
-    assert.equal(!!before.dialog, scenario === 'attendance')
+    assert.equal(!!before.dialog, scenario !== 'save')
     await cdp.send('Page.navigate', { url: origin + '/away.html' })
     await wait(`!!document.getElementById('away')`)
     const other = await context.newPage()
@@ -137,6 +146,12 @@ async function run(browser, mode, scenario) {
     )
     if (cached) {
       assert.equal(restored.dialog, null)
+      if (scenario === 'number') {
+        assert.equal(before.position, 'stack-number')
+        assert.equal(restored.position, before.position)
+        assert.equal(restored.stored.actualNumber, 12)
+        assert.equal(restored.stored.number, 3)
+      }
       assert.equal(restored.enabled, false)
       await evaluate("document.querySelector('.quick-actions .primary-button').click()")
     }
@@ -172,7 +187,7 @@ try {
       ...(mode === 'enabled' ? { ignoreDefaultArgs: ['--disable-back-forward-cache'] } : {}),
     })
     try {
-      for (const scenario of ['save', 'attendance']) {
+      for (const scenario of ['save', 'attendance', 'number']) {
         for (let attempt = 0; attempt < 3; attempt++) {
           if (
             results.some(

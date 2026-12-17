@@ -112,7 +112,9 @@ export const useWorkspace = defineStore('workspace', () => {
   )
   function exit() {
     t.flush()
+    if (batch.value && t.confirmation) t.closeAction(t.confirmation.id, true)
     batch.value = undefined
+    position.value = 0
     paused.value = false
     error.value = ''
   }
@@ -182,6 +184,7 @@ export const useWorkspace = defineStore('workspace', () => {
     paused.value = false
   }
   let lastMove = -Infinity
+  let lastAction: string | undefined
   function ready(original: string, session: number) {
     if (
       !batch.value?.current ||
@@ -213,9 +216,9 @@ export const useWorkspace = defineStore('workspace', () => {
     }
     if (action === 'previous' && index.value <= 0) return
     const now = performance.now()
-    if (action === 'save' && now - lastMove < 300) return
-    if (action === 'save') lastMove = now
-    else lastMove = -Infinity
+    if (action === lastAction && now - lastMove < 300) return
+    lastAction = action
+    lastMove = now
     if (action === 'skip' && !b.skipped.includes(row.student.id)) b.skipped.push(row.student.id)
     const next =
       action === 'incomplete'

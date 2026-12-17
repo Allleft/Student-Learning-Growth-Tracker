@@ -51,7 +51,9 @@ export const useTracker = defineStore('tracker', () => {
 
   const conflicts = ref<string[]>([])
   type Draft = { value: Assessment; label: string }
-  const pending = shallowReactive(new Map<string, Draft & { baseline: Assessment | undefined }>())
+  const pending = shallowReactive(
+    new Map<string, Draft & { baseline: Assessment | undefined; levelId?: number }>(),
+  )
   const attendanceDraft = shallowRef<ReturnType<typeof attendanceContext>>()
   const attendanceSaved = ref('')
   const dirty = computed(() => pending.size > 0 || !!attendanceDraft.value)
@@ -66,17 +68,26 @@ export const useTracker = defineStore('tracker', () => {
   const notice = ref('')
   const confirmation =
     shallowRef<Readonly<{ id: number; title: string; message: string; confirmLabel: string }>>()
+  const levelResult = shallowRef<{
+    id: number
+    outcome: 'confirmed' | 'cancelled' | 'expired' | 'rejected' | 'save-failed'
+  }>()
   let nextId = 0
   let execute: (() => boolean) | undefined
   let pendingType: Request['type'] | undefined
   const staleAction =
     'This action expired. Review the current record and start again. No changes were applied.'
-  function closeAction(id: number, expired = false) {
-    if (confirmation.value?.id !== id) return
+  function consumeAction() {
     confirmation.value = undefined
     execute = undefined
     if (pendingType === 'level' || pendingType === 'count') draftRevision.value++
     pendingType = undefined
+  }
+  function closeAction(id: number, expired = false) {
+    if (confirmation.value?.id !== id) return
+    if (pendingType === 'level')
+      levelResult.value = { id, outcome: expired ? 'expired' : 'cancelled' }
+    consumeAction()
     if (expired) notice.value = staleAction
   }
   function expireAction() {
@@ -295,9 +306,10 @@ export const useTracker = defineStore('tracker', () => {
         !sameRecord(data.records[key], edit ? edit.baseline : baseline)
       )
         return false
-      if (action.type === 'level')
-        changeRecord(key, { ...current.value, number: action.level, actualNumber: null })
-      else if (action.type === 'count')
+      if (action.type === 'level') {
+        changeRecord(key, { ...current.value, number: action.level, actualNumber: null }, false, id)
+        if (pending.get(key)?.levelId === id) levelResult.value = { id, outcome: 'save-failed' }
+      } else if (action.type === 'count')
         changeRecord(key, {
           ...current.value,
           actualNumber: action.count,
@@ -318,12 +330,14 @@ export const useTracker = defineStore('tracker', () => {
   function confirmAction(id: number | undefined) {
     if (id === undefined || confirmation.value?.id !== id || !execute) return
     const run = execute
-    closeAction(id)
+    const level = pendingType === 'level'
+    consumeAction()
     try {
       if (run()) return
     } catch {
       /* Revalidate through the normal read-error path. */
     }
+    if (level) levelResult.value = { id, outcome: 'rejected' }
     notice.value = staleAction
     refreshRecords()
   }
@@ -418,7 +432,12 @@ export const useTracker = defineStore('tracker', () => {
 
     try {
       save(window.localStorage, toRaw(snapshot.value))
-      for (const [key] of writable) pending.delete(key)
+      // Only a verified write, including a later retry, completes a level decision.
+      for (const [key, edit] of writable) {
+        pending.delete(key)
+        if (edit.levelId !== undefined)
+          levelResult.value = { id: edit.levelId, outcome: 'confirmed' }
+      }
 
       saveError.value = attendanceDraft.value ? pendingMessage : dirty.value ? orphanMessage : ''
     } catch {
@@ -628,7 +647,7 @@ export const useTracker = defineStore('tracker', () => {
     notice.value = staleAction
     return false
   }
-  function changeRecord(key: string, value: Assessment, delayed = false) {
+  function changeRecord(key: string, value: Assessment, delayed = false, levelId?: number) {
     if (
       editBlocked.value ||
       view.value === 'compare' ||
@@ -640,9 +659,17 @@ export const useTracker = defineStore('tracker', () => {
     const previous = pending.get(key)
     const original = snapshot.value.records[key]
     value = { ...value, updatedAt: new Date().toISOString() }
-    if (previous) previous.value = value
-    else
+    if (previous) {
+      if (
+        levelId !== undefined ||
+        previous.value.number !== value.number ||
+        previous.value.actualNumber !== value.actualNumber
+      )
+        previous.levelId = levelId
+      previous.value = value
+    } else
       pending.set(key, {
+        levelId,
         baseline: original ? { ...original } : undefined,
         value,
         label:
@@ -676,8 +703,7 @@ export const useTracker = defineStore('tracker', () => {
       current.value.actualNumber != null &&
       numberLevel(current.value.actualNumber) !== level
     ) {
-      beginAction({ type: 'level', level })
-      return
+      return beginAction({ type: 'level', level })
     }
     if (dimension === 'number' && level === null) draftRevision.value++
     changeRecord(currentKey.value, { ...current.value, [dimension]: level })
@@ -860,6 +886,7 @@ export const useTracker = defineStore('tracker', () => {
     notice,
     unavailable,
     confirmation,
+    levelResult,
     beginAction,
     confirmAction,
     closeAction,
