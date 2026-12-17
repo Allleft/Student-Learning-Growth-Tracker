@@ -116,14 +116,16 @@ export const useReports = defineStore('reports', () => {
     if (offset !== undefined)
       void nextTick(() => document.getElementById('workspace')?.scrollTo(0, offset))
   }
-  function changeDataset() {
+  function changeDataset(target?: 'annual') {
     if (!canNavigate()) return
-    if (t.dirty || (!sample && (!t.hasEditLock || t.readBlocked))) {
+    if (t.dirty || ((!sample || target === 'annual') && (!t.hasEditLock || t.readBlocked))) {
       t.notice = 'Save pending changes and obtain editing access before switching datasets.'
       return
     }
     const url = new URL(location.href)
-    if (sample) url.searchParams.delete('dataset')
+    url.searchParams.delete('year')
+    if (target === 'annual') url.searchParams.set('year', '2026')
+    else if (sample) url.searchParams.delete('dataset')
     else url.searchParams.set('dataset', 'sample')
     location.assign(url.href)
   }

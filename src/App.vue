@@ -29,7 +29,7 @@ import ClassOverview from './components/ClassOverview.vue'
 import QuickEntry from './components/QuickEntry.vue'
 const tracker = useTracker()
 import { useReports } from './stores/reports'
-import { sample } from './repositories/dataset'
+import { sample, annual } from './repositories/dataset'
 const Reports = defineAsyncComponent(() => import('./components/analytics/Reports.vue'))
 const w = useWorkspace()
 const r = useReports()
@@ -151,8 +151,17 @@ function onStudentSelected() {
           </button>
         </div>
         <div v-if="sample" class="sample-strip">
-          Sample data · Fictional records only
-          <button :disabled="!!w.batch" @click="r.changeDataset">Return to my records</button>
+          <span
+            >{{ annual ? 'Full-year sample · 2026' : 'Sample data' }} · Fictional records only</span
+          >
+          <button
+            v-if="!annual"
+            :disabled="!!w.batch || !tracker.hasEditLock || tracker.readBlocked"
+            @click="r.changeDataset('annual')"
+          >
+            Load full-year sample data
+          </button>
+          <button :disabled="!!w.batch" @click="r.changeDataset()">Return to my records</button>
         </div>
         <button v-if="r.previous && !w.batch" class="text-button report-back" @click="r.back">
           ← Back to {{ r.previous === 'analytics' ? 'Analytics' : 'Progress' }}

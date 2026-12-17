@@ -11,7 +11,7 @@ const option = process.argv[3]
 const version = JSON.parse(fs.readFileSync(path.join(root, 'VERSION.json')))
 const url = version.origin
 assert.equal(url, 'http://127.0.0.1:8159')
-const dir = '.local/rc/verification/'
+const dir = '.local/rc2/verification/'
 fs.mkdirSync(dir, { recursive: true })
 const write = (name, r) => fs.writeFileSync(dir + name + '.json', JSON.stringify(r, null, 2))
 const logs = []
@@ -73,7 +73,7 @@ async function run() {
     conflict.close()
     await once(conflict, 'close')
   }
-  const temp = fs.mkdtempSync(path.resolve('.local/rc/副本 test '))
+  const temp = fs.mkdtempSync(path.resolve('.local/rc2/副本 test '))
   function copy(item) {
     const from = path.join(root, item)
     const to = path.join(temp, item)
@@ -90,18 +90,20 @@ async function run() {
     'checksums',
   ])
     copy(item)
-  assert.match(await complete('Start', temp, 1), /missing/i)
+  const missing = await complete('Start', temp, 1)
+  assert.match(missing, /missing/i)
+  assert.match(missing, /请勿在压缩包内运行/)
   copy('runtime')
   assert.match(await complete('Start', temp, 1), /missing/i)
+  copy('app')
   const wrong = spawn(process.execPath, [path.join(temp, 'server/server.mjs'), 'start'], {
     windowsHide: true,
   })
   assert.equal((await once(wrong, 'close'))[0], 1)
-  copy('app')
   const rounds = []
   const browser = await chromium.launch()
   const p = await browser.newPage()
-  const key = 'stacker.data.v4'
+  const key = 'sample.2026.v1.stacker.data.v4'
   let original
   try {
     for (let i = 0; i < 10; i++) {
@@ -125,11 +127,13 @@ async function run() {
             assert.equal((await fetch(url + '/' + name)).status, 404, name)
           }
           assert.equal((await fetch(url + '/stop', { method: 'POST' })).status, 404)
-          await p.goto(url)
+          await p.goto(url + '/?dataset=sample&year=2026')
           await p.locator('#teacherNotes').fill('Portable restart · 中文')
           await p.locator('#teacherNotes').blur()
           original = await p.evaluate((k) => localStorage.getItem(k), key)
           assert.ok(original.includes('Portable restart'))
+          assert.equal(JSON.parse(original).students.length, 85)
+          assert.equal(JSON.parse(original).lessons.length, 96)
         } else {
           await p.reload()
           await p.locator('.assessment-panel').waitFor()

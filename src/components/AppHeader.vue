@@ -48,7 +48,7 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
         :disabled="!!w.batch"
         :aria-label="sample ? 'Exit sample data' : 'Explore sample data'"
         :title="sample ? 'Return to my records' : 'Explore sample data'"
-        @click="r.changeDataset"
+        @click="r.changeDataset()"
       >
         <FlaskConical :size="15" /><span>{{
           sample ? 'Sample data · Exit' : 'Explore sample data'

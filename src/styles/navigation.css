@@ -27,6 +27,8 @@
   color: #704c0f;
 }
 .sample-strip {
+  flex-wrap: wrap;
+  align-items: center;
   padding: 8px 14px;
   display: flex;
   justify-content: space-between;

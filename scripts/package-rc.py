@@ -69,7 +69,7 @@ def build(args):
     shutil.copyfile(args.inputs/'LICENSE', root/'runtime/LICENSE')
     write(root/'VERSION.json', version)
     for script in ['Start Stacker.cmd', 'Stop Stacker.cmd']:
-        (root/script).write_text((ROOT/'portable'/script).read_text(), encoding='ascii', newline='\r\n')
+        (root/script).write_text((ROOT/'portable'/script).read_text(), encoding='utf-8', newline='\r\n')
     (root/'server').mkdir()
     shutil.copyfile(ROOT/'portable/server/server.mjs', root/'server/server.mjs')
     dist = args.dist or ROOT/'dist'
@@ -105,7 +105,7 @@ def build(args):
             shutil.copyfile(ROOT/'portable'/name, root/name)
         (root/'images').mkdir()
         for name in ['05_InClass_Assessment','07_Compare','10_Quick_Entry','14_Learning_Trends','18_Distribution']:
-            shutil.copyfile(args.inputs/'screenshots'/(name+'.png'), root/'images'/(name+'.png'))
+            shutil.copyfile(args.inputs/'guide-images'/(name+'.png'), root/'images'/(name+'.png'))
     write(root/HEADER, {'version': version, 'files': manifest(root)})
     if args.stage:
         print('Preview staging only', root)
@@ -116,7 +116,7 @@ def build(args):
         for p in sorted(root.rglob('*')):
             if p.is_file():
                 z.write(p, p.relative_to(out).as_posix())
-    target = out/'Extracted 教师演示'
+    target = out/(root.name+'_Verified')
     target.mkdir()
     with zipfile.ZipFile(archive) as z:
         if z.testzip() or len(z.namelist()) != len(manifest(root))+1:
@@ -130,7 +130,7 @@ def build(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--inputs', type=Path, default=ROOT/'.local/rc')
+    parser.add_argument('--inputs', type=Path, default=ROOT/'.local/rc2')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--node', type=Path)
     parser.add_argument('--dist', type=Path)
