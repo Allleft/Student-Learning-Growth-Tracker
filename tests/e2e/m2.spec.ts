@@ -448,7 +448,7 @@ test('V2 upgrade occurs under the editing lock and invalid navigation recovers',
       localStorage.getItem('stacker.backup.pre-v4'),
       localStorage.getItem('stacker.demo.v1'),
     ]),
-  ).toEqual([null, null])
+  ).toEqual([raw, null])
 })
 test('over twenty active lessons remain navigable, including the newly created one', async ({
   page: p,

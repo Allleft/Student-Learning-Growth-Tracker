@@ -9,7 +9,12 @@ export type Request =
   | { type: 'attendance'; studentId: string }
   | { type: 'cancelAttendance' }
 
-export function actionCopy(action: Request, description: string, current: Assessment) {
+export function actionCopy(
+  action: Request,
+  description: string,
+  current: Assessment,
+  sample = false,
+) {
   switch (action.type) {
     case 'cancelAttendance':
       return {
@@ -21,7 +26,10 @@ export function actionCopy(action: Request, description: string, current: Assess
       return {
         title: 'Reset demo data?',
         message:
-          'This removes all edits on this device and restores the fictional demo students and assessments.',
+          (sample
+            ? 'Replace sample data only? Your normal workspace will stay unchanged.'
+            : 'Replace your normal workspace? Sample data will stay unchanged.') +
+          ' All edits, pending changes and older active records in this workspace will be removed. The original migration backup will be kept.',
         confirmLabel: 'Reset demo',
       }
     case 'discard':

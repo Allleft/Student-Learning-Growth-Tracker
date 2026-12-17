@@ -9,6 +9,8 @@ import {
   STORAGE_KEY,
   LEGACY_KEY,
   NAVIGATION_KEY,
+  V3_KEY,
+  BACKUP_KEY,
 } from '../../src/repositories/localStorage'
 import { useTracker } from '../../src/stores/tracker'
 
@@ -136,6 +138,25 @@ describe('M1-R1 storage integrity', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe(before)
     store.confirmAction(store.beginAction({ type: 'reset' }))
     expect(localStorage.getItem('unrelated-app')).toBe('keep')
+  })
+  it('retires both active legacy keys only after confirmed reset and retains migration evidence', async () => {
+    const store = await editable()
+    const old = { ...freshSnapshot(), version: 3 }
+    old.records['student-1:5a-lesson-3:inClass']!.teacherNotes = 'Earlier version'
+    const raw = JSON.stringify(old)
+    for (const key of [V3_KEY, LEGACY_KEY, BACKUP_KEY]) localStorage.setItem(key, raw)
+    const stale = store.beginAction({ type: 'reset' })
+    localStorage.setItem(V3_KEY, raw + ' ')
+    store.confirmAction(stale)
+    expect(localStorage.getItem(V3_KEY)).toBe(raw + ' ')
+    store.confirmAction(store.beginAction({ type: 'reset' }))
+    expect(localStorage.getItem(V3_KEY)).toBeNull()
+    expect(localStorage.getItem(LEGACY_KEY)).toBeNull()
+    expect(localStorage.getItem(BACKUP_KEY)).toBe(raw)
+    localStorage.removeItem(STORAGE_KEY)
+    expect(load(localStorage).records['student-1:5a-lesson-3:inClass']!.teacherNotes).not.toBe(
+      'Earlier version',
+    )
   })
   it('separates independent tab navigation from shared assessment data', () => {
     const state = freshSnapshot()

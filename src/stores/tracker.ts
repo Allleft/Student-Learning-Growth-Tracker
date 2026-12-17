@@ -41,7 +41,7 @@ import {
   type Request,
 } from '../domain/actions'
 import { attendanceKey, type Absence } from '../domain/overview'
-import { business, navigation, initialData, scoped } from '../repositories/dataset'
+import { business, navigation, initialData, scoped, sample } from '../repositories/dataset'
 export const useTracker = defineStore('tracker', () => {
   const snapshot = ref(initialData())
   const saveError = ref('')
@@ -249,7 +249,7 @@ export const useTracker = defineStore('tracker', () => {
                   : 'Mark this student absent in class? After Class will remain available.'),
             confirmLabel: attendance.before ? 'Remove absence' : 'Mark absent',
           }
-        : actionCopy(action, description, current.value)),
+        : actionCopy(action, description, current.value, sample)),
     })
     // The modal receives only a one-use ID. Its original target and baseline stay in this closure.
     execute = () => {
@@ -521,7 +521,7 @@ export const useTracker = defineStore('tracker', () => {
     }
     if (!navigator.locks) {
       lockMessage.value =
-        'Read-only: this browser cannot safely coordinate editing. Open this demo in a browser with Web Locks support.'
+        'Read-only: this browser cannot safely coordinate editing. Use a current version of Edge or Chrome with Web Locks support.'
       return
     }
     let ready!: () => void
@@ -857,9 +857,9 @@ export const useTracker = defineStore('tracker', () => {
       persistSelection()
       try {
         business.removeItem(LEGACY_KEY)
-        business.removeItem(BACKUP_KEY)
+        business.removeItem(V3_KEY)
       } catch {
-        saveError.value = 'Demo reset succeeded, but older backups could not be removed.'
+        saveError.value = 'Demo reset succeeded, but older active data could not be removed.'
       }
     } catch {
       saveError.value =
