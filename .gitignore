@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+coverage/
+.local/
+*.log
+# User-provided reference material is never tracked.
+Screenshot*.png
+references/
+task_plan.md
+findings.md
+progress.md

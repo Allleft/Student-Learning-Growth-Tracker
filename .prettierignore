@@ -1,0 +1,10 @@
+package-lock.json
+dist
+node_modules
+test-results
+playwright-report
+.local
+docs/PROJECT_PLAN.md
+task_plan.md
+findings.md
+progress.md
