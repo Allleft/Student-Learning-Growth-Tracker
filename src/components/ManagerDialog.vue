@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { X, Archive, Pencil, Undo2 } from '@lucide/vue'
 import { useTracker } from '../stores/tracker'
 import { validDate, type Pupil, type Course } from '../domain/catalog'
+import { staleForm, type Management } from '../domain/actions'
 const props = defineProps<{ action: string; id?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const t = useTracker()
@@ -10,8 +11,12 @@ const dialog = ref<HTMLDialogElement>()
 const pupil = props.action.endsWith('Student')
 const kind = pupil ? 'student' : 'lesson'
 const mode = ref(props.action.replace(/Student|Lesson/, ''))
-const original = t.catalog.students.find((s) => s.id === props.id)
-const course = t.catalog.lessons.find((l) => l.id === props.id)
+const session = t.generation
+const original = pupil ? t.catalog.students.find((s) => s.id === props.id) : undefined
+const course = pupil ? undefined : t.catalog.lessons.find((l) => l.id === props.id)
+const entry = original ?? course
+const baseline = entry && Object.freeze({ ...entry })
+const expired = computed(() => session !== t.generation)
 const first = ref(original?.firstName ?? ''),
   last = ref(original?.lastName ?? '')
 const display = ref(
@@ -45,11 +50,9 @@ const error = ref(''),
 const name = computed(
   () => display.value.trim() || [first.value.trim(), last.value.trim()].join(' ').trim(),
 )
-const archived = computed(() =>
-  (pupil ? t.catalog.students : t.catalog.lessons).filter(
-    (x) => x.archivedAt && x.classroomId === classId.value,
-  ),
-)
+const archived = (pupil ? t.catalog.students : t.catalog.lessons)
+  .filter((x) => x.archivedAt && x.classroomId === classId.value)
+  .map((x) => Object.freeze({ ...x }))
 const caption = computed(
   () =>
     (({ menu: 'Manage', add: 'Add', edit: 'Edit', archive: 'Archive', archived: 'Archived' })[
@@ -73,7 +76,13 @@ async function change(action: string) {
   dialog.value?.querySelector<HTMLElement>('input,.secondary-button')?.focus()
 }
 function commit(item: Pupil | Course) {
-  error.value = t.manage(item, mode.value === 'add')
+  let action: Management | undefined
+  if (mode.value === 'add') action = { type: 'create', item }
+  else if (mode.value === 'archived') action = { type: 'restore', baseline: item }
+  else if (baseline)
+    action =
+      mode.value === 'archive' ? { type: 'archive', baseline } : { type: 'edit', baseline, item }
+  error.value = action ? t.manage(action, session) : staleForm
   if (!error.value) emit('close')
 }
 function submit() {
@@ -128,7 +137,7 @@ function submit() {
 }
 function archive() {
   const item = original ?? course
-  if (item) commit({ ...item, archivedAt: new Date().toISOString() })
+  if (item) commit(item)
 }
 </script>
 <template>
@@ -145,12 +154,16 @@ function archive() {
       </button>
     </div>
     <p v-if="props.id">{{ original?.name ?? course?.topic }} · Class {{ t.classroom.name }}</p>
-    <p v-if="error" role="alert" class="invalid">{{ error }}</p>
+    <p v-if="expired || error" role="alert" class="invalid">{{ expired ? staleForm : error }}</p>
     <div v-if="mode === 'menu'" class="manager-menu">
-      <button class="secondary-button" :disabled="t.editBlocked" @click="change('edit')">
+      <button class="secondary-button" :disabled="expired || t.editBlocked" @click="change('edit')">
         <Pencil :size="16" />Edit {{ kind }}
       </button>
-      <button class="secondary-button" :disabled="t.editBlocked" @click="change('archive')">
+      <button
+        class="secondary-button"
+        :disabled="expired || t.editBlocked"
+        @click="change('archive')"
+      >
         <Archive :size="16" />Archive {{ kind }}
       </button>
     </div>
@@ -164,7 +177,7 @@ function archive() {
       </p>
       <div class="dialog-actions">
         <button class="secondary-button" @click="emit('close')">Cancel</button
-        ><button class="primary-button" :disabled="t.editBlocked" @click="archive">
+        ><button class="primary-button" :disabled="expired || t.editBlocked" @click="archive">
           Archive {{ kind }}
         </button>
       </div>
@@ -178,8 +191,8 @@ function archive() {
             : 'Term ' + item.term + ' · Lesson ' + item.number + ' · ' + item.topic
         }}</span><button
           class="secondary-button"
-          :disabled="t.editBlocked"
-          @click="commit({ ...item, archivedAt: null })"
+          :disabled="expired || t.editBlocked"
+          @click="commit(item)"
         >
           <Undo2 :size="15" />Restore
         </button>
@@ -214,7 +227,7 @@ function archive() {
       </template>
       <div class="dialog-actions">
         <button type="button" class="secondary-button" @click="emit('close')">Cancel</button
-        ><button class="primary-button" :disabled="t.editBlocked">
+        ><button class="primary-button" :disabled="expired || t.editBlocked">
           {{ duplicate ? 'Keep both' : mode === 'add' ? caption : 'Save changes' }}
         </button>
       </div>

@@ -2,8 +2,7 @@
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { BookOpenText, NotebookPen } from '@lucide/vue'
 import { useTracker } from '../stores/tracker'
-import { limitFor, labels, numberLevel, type TextField, type Level } from '../domain/assessment'
-import ConfirmDialog from './ConfirmDialog.vue'
+import { limitFor, numberLevel, type TextField } from '../domain/assessment'
 const t = useTracker()
 const key = t.currentKey
 const prompts: Record<TextField, [string, string]> = {
@@ -24,15 +23,21 @@ function input(event: Event, field: TextField, composition = false) {
   t.setText(key, field, (event.target as HTMLTextAreaElement).value, composition)
 }
 const draft = ref(''),
-  error = ref(''),
-  conflict = ref<Level | null>(null)
+  error = ref('')
 function cancel() {
-  conflict.value = null
   error.value = ''
+  t.countDraft = false
   draft.value = String(t.current.actualNumber ?? '')
 }
-watch(() => t.current.actualNumber, cancel, { immediate: true })
-function apply(confirmed = false) {
+watch([() => t.current.actualNumber, () => t.draftRevision], cancel, { immediate: true })
+watch(
+  draft,
+  (value) => {
+    t.countDraft = value !== String(t.current.actualNumber ?? '')
+  },
+  { flush: 'sync' },
+)
+function apply() {
   const raw = draft.value.trim()
   const count = raw === '' ? null : Number(raw)
   const level = numberLevel(count)
@@ -41,16 +46,13 @@ function apply(confirmed = false) {
     return
   }
   error.value = ''
-  if (!confirmed && level && t.current.number && level !== t.current.number) {
-    conflict.value = level
-    return
-  }
-  if (key === t.currentKey) t.setActual(count, confirmed)
-  cancel()
+  if (key === t.currentKey) t.setActual(count)
+  if (!t.confirmation) cancel()
 }
 onBeforeUnmount(() => {
   t.flush()
   t.finishComposition(key)
+  t.countDraft = false
 })
 </script>
 <template>
@@ -67,6 +69,7 @@ onBeforeUnmount(() => {
             placeholder="Exact count"
             :disabled="t.editBlocked"
             @keydown.enter.prevent="apply()"
+            @keydown.esc.prevent="cancel"
             @input="error = ''"
           />
           <button
@@ -78,7 +81,10 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <small :class="{ invalid: error }">{{
-          error || 'Optional. Enter the exact count if known.'
+          error ||
+          (t.countDraft
+            ? 'Count not applied. Press Enter to apply or Escape to cancel.'
+            : 'Optional. Enter the exact count if known.')
         }}</small>
       </div>
       <div v-for="field in group.fields" :key="field" class="writing">
@@ -100,18 +106,4 @@ onBeforeUnmount(() => {
       </div>
     </section>
   </div>
-  <ConfirmDialog
-    v-if="conflict"
-    title="Count and level differ"
-    :message="
-      'The count of ' +
-      draft +
-      ' belongs to ' +
-      labels.number[conflict] +
-      '. Update the selected Number level?'
-    "
-    :confirm-label="'Update Number level to ' + labels.number[conflict]"
-    @cancel="cancel"
-    @confirm="apply(true)"
-  />
 </template>

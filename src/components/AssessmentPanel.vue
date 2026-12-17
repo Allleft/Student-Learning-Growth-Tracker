@@ -1,14 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { BookOpen, CalendarDays, Info, RotateCcw, Check, Columns2, School, Sun } from '@lucide/vue'
-import {
-  completion,
-  dimensions,
-  numberLevel,
-  labels,
-  type Dimension,
-  type Level,
-} from '../domain/assessment'
+import { completion, dimensions } from '../domain/assessment'
 import { formatDate } from '../fixtures/demo'
 import { useTracker } from '../stores/tracker'
 import AssessmentStack from './AssessmentStack.vue'
@@ -16,22 +9,7 @@ import CompletionBadge from './CompletionBadge.vue'
 const tracker = useTracker()
 import ComparePanel from './ComparePanel.vue'
 import DetailsPanel from './DetailsPanel.vue'
-import ConfirmDialog from './ConfirmDialog.vue'
 defineEmits<{ clear: []; entire: [] }>()
-const conflict = ref<{ key: string; level: Level | null; count: number }>()
-function setLevel(d: Dimension, level: Level | null) {
-  const n = tracker.current.actualNumber
-  if (d === 'number' && n != null && numberLevel(n) !== level) {
-    conflict.value = { key: tracker.currentKey, level, count: n }
-    return
-  }
-  tracker.setLevel(d, level)
-}
-function changeLevel() {
-  const item = conflict.value
-  if (item?.key === tracker.currentKey) tracker.setLevel('number', item.level, true)
-  conflict.value = undefined
-}
 const count = computed(
   () => dimensions.filter((dimension) => tracker.current[dimension] !== null).length,
 )
@@ -95,7 +73,7 @@ const count = computed(
           :dimension="dimension"
           :model-value="tracker.current[dimension]"
           :disabled="tracker.editBlocked"
-          @update:model-value="setLevel(dimension, $event)"
+          @update:model-value="tracker.setLevel(dimension, $event)"
         />
       </div>
       <div class="assessment-footer">
@@ -116,24 +94,6 @@ const count = computed(
         </button>
       </div>
       <DetailsPanel :key="tracker.currentKey" />
-      <ConfirmDialog
-        v-if="conflict"
-        title="Update Number?"
-        :message="
-          conflict.level === null
-            ? 'Clearing Number also removes the recorded count of ' + conflict.count + '.'
-            : 'The recorded count of ' +
-              conflict.count +
-              ' does not match ' +
-              labels.number[conflict.level] +
-              '.'
-        "
-        :confirm-label="
-          conflict.level === null ? 'Clear both' : 'Change level and clear actual number'
-        "
-        @cancel="conflict = undefined"
-        @confirm="changeLevel"
-      />
     </template>
   </section>
   <p class="reflection-note">

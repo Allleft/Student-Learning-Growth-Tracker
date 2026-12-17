@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import {
   assessmentKey,
@@ -9,7 +9,7 @@ import {
   type Level,
   type Phase,
 } from '../domain/assessment'
-import { activeLessons, recover, type Selection, type Pupil, type Course } from '../domain/catalog'
+import { activeLessons, recover, type Selection } from '../domain/catalog'
 import {
   sameRecord,
   numberLevel,
@@ -30,6 +30,15 @@ import {
   saveNavigation,
 } from '../repositories/localStorage'
 
+import {
+  actionCopy,
+  activeTarget,
+  catalogChange,
+  sameEntry,
+  staleForm,
+  type Management,
+  type Request,
+} from '../domain/actions'
 export const useTracker = defineStore('tracker', () => {
   const snapshot = ref(freshSnapshot())
   const saveError = ref('')
@@ -39,7 +48,159 @@ export const useTracker = defineStore('tracker', () => {
   const lockMessage = ref('Checking whether another tab is editing…')
   const dirty = ref(false)
   const conflicts = ref<string[]>([])
-  const pending = new Map<string, { baseline: Assessment | undefined; value: Assessment }>()
+  type Draft = { value: Assessment; label: string }
+  const pending = new Map<string, Draft & { baseline: Assessment | undefined }>()
+  const unavailable = ref<(Draft & { key: string })[]>([])
+  const orphanMessage =
+    'Some drafts belong to archived or missing records. Copy them below, restore the original record or discard the draft.'
+  const generation = ref(0)
+  const draftRevision = ref(0)
+  const countDraft = ref(false)
+  const notice = ref('')
+  const confirmation =
+    shallowRef<Readonly<{ id: number; title: string; message: string; confirmLabel: string }>>()
+  let nextId = 0
+  let execute: (() => boolean) | undefined
+  let pendingType: Request['type'] | undefined
+  const staleAction =
+    'This action expired. Review the current record and start again. No changes were applied.'
+  function closeAction(id: number, expired = false) {
+    if (confirmation.value?.id !== id) return
+    confirmation.value = undefined
+    execute = undefined
+    if (pendingType === 'level' || pendingType === 'count') draftRevision.value++
+    pendingType = undefined
+    if (expired) notice.value = staleAction
+  }
+  function expireAction() {
+    if (confirmation.value) closeAction(confirmation.value.id, true)
+  }
+  function resetBaseline() {
+    return JSON.stringify([
+      ...[STORAGE_KEY, LEGACY_KEY, BACKUP_KEY].map((k) => window.localStorage.getItem(k)),
+      [...pending],
+    ])
+  }
+  function beginAction(request: Request) {
+    flush()
+    expireAction()
+    notice.value = ''
+    const action = Object.freeze({ ...request })
+    const { studentId, lessonId, phase, classroomId, term } = selection.value
+    const key = currentKey.value
+    const session = generation.value
+    const record = snapshot.value.records[key]
+    const baseline = record && { ...record }
+    const pupil = student.value && { ...student.value }
+    const course = lesson.value && { ...lesson.value }
+    const description =
+      action.type === 'discard'
+        ? (unavailable.value.find((draft) => draft.key === action.target)?.label ??
+          'this assessment')
+        : pupil?.name +
+          ', Lesson ' +
+          course?.number +
+          ', ' +
+          (phase === 'inClass' ? 'In Class' : 'After Class')
+    let resetState = ''
+    if (!hasEditLock.value) return
+    if (action.type === 'reset') {
+      try {
+        resetState = resetBaseline()
+      } catch {
+        notice.value = 'Cannot verify stored data. Retry loading before resetting.'
+        return
+      }
+    } else if (
+      action.type !== 'discard' &&
+      (editBlocked.value || !course || !pupil || view.value === 'compare')
+    )
+      return
+    pendingType = action.type
+    const id = ++nextId
+    confirmation.value = Object.freeze({ id, ...actionCopy(action, description, current.value) })
+    // The modal receives only a one-use ID. Its original target and baseline stay in this closure.
+    execute = () => {
+      if (!hasEditLock.value || session !== generation.value || !pageActive || disposed)
+        return false
+      if (action.type === 'reset') {
+        if (resetBaseline() !== resetState) return false
+        reset()
+        return true
+      }
+      const data = load(window.localStorage)
+      if (action.type === 'discard') {
+        if (
+          activeTarget(data, action.target) ||
+          !unavailable.value.some((x) => x.key === action.target)
+        )
+          return false
+        pending.delete(action.target)
+        dirty.value = pending.size > 0
+        refreshRecords()
+        return true
+      }
+      if (
+        editBlocked.value ||
+        view.value === 'compare' ||
+        key !== currentKey.value ||
+        studentId !== selection.value.studentId ||
+        lessonId !== selection.value.lessonId ||
+        phase !== selection.value.phase ||
+        classroomId !== selection.value.classroomId ||
+        term !== selection.value.term
+      )
+        return false
+      if (
+        !activeTarget(data, key) ||
+        !sameEntry(
+          pupil,
+          data.students.find((s) => s.id === studentId),
+        ) ||
+        !sameEntry(
+          course,
+          data.lessons.find((l) => l.id === lessonId),
+        )
+      )
+        return false
+      const edit = pending.get(key)
+      if (
+        !sameRecord(baseline, snapshot.value.records[key]) ||
+        !sameRecord(data.records[key], edit ? edit.baseline : baseline)
+      )
+        return false
+      if (action.type === 'level')
+        changeRecord(key, { ...current.value, number: action.level, actualNumber: null })
+      else if (action.type === 'count')
+        changeRecord(key, {
+          ...current.value,
+          actualNumber: action.count,
+          number: numberLevel(action.count),
+        })
+      else {
+        draftRevision.value++
+        changeRecord(key, {
+          ...(action.type === 'entire' ? {} : current.value),
+          ...emptyAssessment(),
+          actualNumber: null,
+        })
+      }
+      return true
+    }
+    return id
+  }
+  function confirmAction(id: number | undefined) {
+    if (id === undefined || confirmation.value?.id !== id || !execute) return
+    const run = execute
+    closeAction(id)
+    try {
+      if (run()) return
+    } catch {
+      /* Revalidate through the normal read-error path. */
+    }
+    notice.value = staleAction
+    refreshRecords()
+  }
   const pendingMessage =
     'Changes are kept in this tab, but could not be saved. Retry before closing or refreshing.'
   const editBlocked = computed(
@@ -115,8 +276,12 @@ export const useTracker = defineStore('tracker', () => {
   function persist() {
     if (composing) return
     cancelTimer()
+    if (!hasEditLock.value || !refreshRecords() || conflicts.value.length > 0) return
+    // Detached drafts stay in memory and never enter the persisted snapshot.
+    const writable = [...pending].filter(([key]) => activeTarget(snapshot.value, key))
+    if (!writable.length) return
     if (
-      [...pending.values()].some((e) =>
+      writable.some(([, e]) =>
         textFields.some((field) => (e.value[field]?.length ?? 0) > limitFor(field)),
       )
     ) {
@@ -124,13 +289,12 @@ export const useTracker = defineStore('tracker', () => {
         'A text field exceeds its limit. Shorten it before saving. Your edits remain in this tab.'
       return
     }
-    if (!hasEditLock.value || !refreshRecords() || conflicts.value.length > 0) return
-    if (!dirty.value) return
+
     try {
       save(window.localStorage, snapshot.value)
-      pending.clear()
-      dirty.value = false
-      saveError.value = ''
+      for (const [key] of writable) pending.delete(key)
+      dirty.value = pending.size > 0
+      saveError.value = dirty.value ? orphanMessage : ''
     } catch {
       saveError.value = pendingMessage
     }
@@ -149,7 +313,12 @@ export const useTracker = defineStore('tracker', () => {
       const data = hasEditLock.value ? initialize(window.localStorage) : load(window.localStorage)
       const latest = data.records
       const changed: string[] = []
+      const detached: typeof unavailable.value = []
       for (const [key, edit] of pending) {
+        if (!activeTarget(data, key)) {
+          detached.push({ key, label: edit.label, value: { ...edit.value } })
+          continue
+        }
         if (!sameRecord(latest[key], edit.baseline) && !sameRecord(latest[key], edit.value))
           changed.push(key)
         // Overlay only pending keys; unrelated records always come from validated current storage.
@@ -157,13 +326,16 @@ export const useTracker = defineStore('tracker', () => {
       }
       data.selection = recover(data, selection.value)
       snapshot.value = data
+      unavailable.value = detached
       conflicts.value = changed
       readBlocked.value = false
       saveError.value = changed.length
         ? `Another tab changed ${changed.length} assessment(s) with unsaved edits here. Saving is blocked to protect both versions. Your selections remain in this tab; the other tab's saved records are unchanged. Retry checks for conflicts again. Reset demo discards all records, including these edits.`
-        : dirty.value
-          ? pendingMessage
-          : ''
+        : detached.length
+          ? orphanMessage
+          : dirty.value
+            ? pendingMessage
+            : ''
       return true
     } catch {
       readBlocked.value = true
@@ -206,6 +378,7 @@ export const useTracker = defineStore('tracker', () => {
         const held = new Promise<void>((release) => {
           releaseLock = release
         })
+        generation.value++
         hasEditLock.value = true
         refreshRecords()
         lockMessage.value = ''
@@ -242,6 +415,8 @@ export const useTracker = defineStore('tracker', () => {
   function releaseEditing() {
     flush()
     finishComposition(currentKey.value)
+    expireAction()
+    generation.value++
     pageActive = false
     epoch++
     releaseLock?.()
@@ -284,7 +459,19 @@ export const useTracker = defineStore('tracker', () => {
     const original = snapshot.value.records[key]
     value = { ...value, updatedAt: new Date().toISOString() }
     if (previous) previous.value = value
-    else pending.set(key, { baseline: original ? { ...original } : undefined, value })
+    else
+      pending.set(key, {
+        baseline: original ? { ...original } : undefined,
+        value,
+        label:
+          student.value.name +
+          ', Lesson ' +
+          lesson.value.number +
+          ' · ' +
+          lesson.value.topic +
+          ', ' +
+          (selection.value.phase === 'inClass' ? 'In Class' : 'After Class'),
+      })
     snapshot.value.records[key] = value
     dirty.value = true
     cancelTimer()
@@ -301,39 +488,33 @@ export const useTracker = defineStore('tracker', () => {
     composing = ime
     changeRecord(key, { ...current.value, [field]: value }, true)
   }
-  function setLevel(dimension: Dimension, level: Level | null, confirmed = false) {
+  function setLevel(dimension: Dimension, level: Level | null) {
     if (
       dimension === 'number' &&
       current.value.actualNumber != null &&
       numberLevel(current.value.actualNumber) !== level
     ) {
-      if (!confirmed) return
-      changeRecord(currentKey.value, { ...current.value, number: level, actualNumber: null })
+      beginAction({ type: 'level', level })
       return
     }
+    if (dimension === 'number' && level === null) draftRevision.value++
     changeRecord(currentKey.value, { ...current.value, [dimension]: level })
   }
-  function setActual(value: number | null, confirmed = false) {
+  function setActual(value: number | null) {
     const level = numberLevel(value)
-    if (
-      value !== null &&
-      (!level || (!confirmed && current.value.number !== null && level !== current.value.number))
-    )
+    if (value !== null && !level) return
+    if (value !== null && current.value.number !== null && level !== current.value.number) {
+      beginAction({ type: 'count', count: value })
       return
+    }
     changeRecord(currentKey.value, {
       ...current.value,
       number: level ?? current.value.number,
       actualNumber: value,
     })
   }
-  function clearPhase(entire = false) {
-    changeRecord(currentKey.value, {
-      ...(entire ? {} : current.value),
-      ...emptyAssessment(),
-      actualNumber: null,
-    })
-  }
   function navigate(patch: Partial<Selection>) {
+    expireAction()
     flush()
     finishComposition(currentKey.value)
     snapshot.value.selection = recover(snapshot.value, { ...selection.value, ...patch })
@@ -358,16 +539,22 @@ export const useTracker = defineStore('tracker', () => {
   function selectCompare() {
     navigate({ compare: true })
   }
-  function manage(item: Pupil | Course, creating = false) {
+  function manage(action: Management, session: number) {
+    if (session !== generation.value || !pageActive || !hasEditLock.value) return staleForm
     flush()
-    if (editBlocked.value || dirty.value) return 'Save pending changes before managing records.'
+    if (editBlocked.value || pending.size > unavailable.value.length)
+      return 'Save pending changes before managing records.'
     try {
       const data = load(window.localStorage)
+      const item = catalogChange(data, action)
+      if (!item) {
+        refreshRecords()
+        return staleForm
+      }
+      const creating = action.type === 'create'
       const pupil = 'firstName' in item
       const list = pupil ? data.students : data.lessons
       const found = list.find((x) => x.id === item.id)
-      if (creating ? !!found : !found || found.classroomId !== item.classroomId)
-        return 'This record has changed. Reopen the form.'
       if (
         !pupil &&
         data.lessons.some(
@@ -400,7 +587,9 @@ export const useTracker = defineStore('tracker', () => {
       }
       data.selection = recover(data, choice)
       save(window.localStorage, data)
+      expireAction()
       snapshot.value = data
+      if (unavailable.value.length) refreshRecords()
       persistSelection()
       return ''
     } catch {
@@ -423,6 +612,9 @@ export const useTracker = defineStore('tracker', () => {
       save(window.localStorage, fresh)
       cancelTimer()
       composing = false
+      generation.value++
+      draftRevision.value++
+      unavailable.value = []
       snapshot.value = fresh
       pending.clear()
       conflicts.value = []
@@ -473,13 +665,20 @@ export const useTracker = defineStore('tracker', () => {
     readBlocked,
     assessment,
     setLevel,
-    clearPhase,
+    generation,
+    draftRevision,
+    countDraft,
+    notice,
+    unavailable,
+    confirmation,
+    beginAction,
+    confirmAction,
+    closeAction,
     selectStudent,
     selectLesson,
     selectPhase,
     selectClass,
     completedLessons,
-    reset,
     retry,
   }
 })
