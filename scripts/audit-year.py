@@ -76,6 +76,7 @@ for k,r in records.items():
         assert type(n) is int and 1<=n<=100 and r['number']==1+sum(n>v for v in (3,10,20,50))
         actual.add(n)
     for f in fields:
+        assert ' i ' not in r[f]
         assert units(r[f]) <= (4000 if f=='teacherNotes' else 2000)
         if r[f]:
             texts[f][r[f]]+=1

@@ -216,18 +216,10 @@ function language(
               'give a longer answer',
             ])
   function plan() {
-    const start = pick(['I want to ', 'Next time I will ', 'I will try to ', 'My plan is to '])
+    const start = pick(['I want to ', 'I will ', 'I will try to ', 'my plan is to '])
     const what = pick([task, aim + ' when we talk about ' + focus])
     const help = r.independence === 1 ? ' I can use ' + prompt + '.' : ''
-    return (
-      situation[0]!.toUpperCase() +
-      situation.slice(1) +
-      ', ' +
-      (start.startsWith('I') ? start : start.toLowerCase()) +
-      what +
-      '.' +
-      help
-    )
+    return situation[0]!.toUpperCase() + situation.slice(1) + ', ' + start + what + '.' + help
   }
   const textOnly = dimensions.every((d) => r[d] === null)
   if (!after && (force || textOnly || roll() < 0.47)) r.nextStep = plan()
@@ -381,7 +373,10 @@ export function fullYear(data: Snapshot) {
           (special ? j >= 24 : status < (after ? (absent ? 0.32 : 0.09) : 0.012))
         )
           continue
-        const partial = !anchor && !makeup && (special ? j >= 17 : status < (after ? 0.148 : 0.055))
+        const partial =
+          !anchor &&
+          !makeup &&
+          (special ? j >= 17 : status < (after ? 0.105 : 0.012) + p.incomplete)
         const row = completeFields({
           independence: null,
           number: null,

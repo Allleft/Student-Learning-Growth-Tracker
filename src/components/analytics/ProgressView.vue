@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
+import { annual } from '../../repositories/dataset'
 import { level, phaseNames, phases, progress } from '../../domain/analytics'
 import { dimensions, labels, titles, colors } from '../../domain/assessment'
 import type { Course, Pupil } from '../../domain/catalog'
@@ -71,9 +72,7 @@ const metrics = computed(() => {
     <div class="line">
       <h2>
         Learning Trends{{
-          r.scope.mode === 'all' && stats.rows.length > 16
-            ? ' · All Terms (' + stats.rows.length + ' lessons)'
-            : ''
+          annual && r.scope.mode === 'all' ? ' · All Terms (' + stats.rows.length + ' lessons)' : ''
         }}
       </h2>
       <div class="switch">
