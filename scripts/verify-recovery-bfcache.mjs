@@ -39,7 +39,7 @@ window.__documentToken = crypto.randomUUID();
 window.__failWrites = false;
 const originalSetItem = Storage.prototype.setItem;
 Storage.prototype.setItem = function(key, value) {
-  if (key === 'stacker.data.v3' && window.__failWrites) throw new Error('Probe quota failure');
+  if (key === 'stacker.data.v4' && window.__failWrites) throw new Error('Probe quota failure');
   return originalSetItem.call(this, key, value);
 };
 for (const type of ['pageshow', 'pagehide']) addEventListener(type, event => {
@@ -54,7 +54,7 @@ const stateExpression = `({
   status: document.querySelector('.save-status')?.textContent.trim(),
   error: document.querySelector('[role="alert"]')?.textContent.trim() ?? '',
   enabled: document.querySelector('[role="radio"]')?.disabled === false,
-  stored: JSON.parse(localStorage.getItem('stacker.data.v3') || '{"records":{}}').records['student-1:5a-lesson-3:inClass'],
+  stored: JSON.parse(localStorage.getItem('stacker.data.v4') || '{"records":{}}').records['student-1:5a-lesson-3:inClass'],
   events: JSON.parse(sessionStorage.getItem('recovery-probe-events') || '[]'),
   notRestoredReasons: performance.getEntriesByType('navigation')[0]?.notRestoredReasons?.toJSON?.() ?? null
 })`

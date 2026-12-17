@@ -1,0 +1,586 @@
+.mode-nav,
+.mode-nav button,
+.line,
+.quick-actions button,
+.shortcuts span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mode-nav {
+  gap: 3px;
+  background: #f2f5f3;
+  border-radius: 10px;
+  padding: 4px;
+  margin-left: 16px;
+}
+.mode-nav button {
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #586b66;
+  border-radius: 7px;
+}
+.mode-nav button[aria-pressed='true'] {
+  background: white;
+  color: var(--accent);
+  box-shadow: 0 1px 4px #223d3124;
+}
+.lesson-mode .workspace-content {
+  max-width: 1550px;
+  padding: 24px 32px;
+}
+.lesson-mode .workspace-footer {
+  display: none;
+}
+.overview {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 28px;
+}
+.lesson-picker {
+  min-width: 0;
+}
+.lesson-picker h2,
+.end-card h2 {
+  font-size: 17px;
+  font-weight: 650;
+  flex: 1;
+}
+.lesson-picker nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+  max-height: calc(100dvh - 212px);
+  margin-top: 10px;
+  padding: 3px;
+}
+.lesson-picker nav button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--muted);
+}
+.lesson-picker nav button:hover,
+.roster tr:hover {
+  background: #f0f5f2;
+}
+.lesson-picker nav button[aria-current='true'] {
+  background: #e6f1eb;
+  border-color: #a7c7b8;
+  color: var(--accent);
+}
+.lesson-picker small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.lesson-picker b {
+  display: block;
+  color: #243c36;
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.lesson-picker time,
+.roster small,
+.quick small {
+  display: block;
+  color: #60746f;
+  font-size: 12px;
+}
+.roster,
+.quick {
+  min-width: 0;
+  color: #203a34;
+  font-size: 14px;
+}
+.title-row {
+  margin-bottom: 18px;
+}
+.title-row p:last-child,
+.quick-top,
+.shortcuts {
+  font-size: 13px;
+  color: #60726d;
+}
+.lesson-mode h1 {
+  font-weight: 700;
+  font-size: clamp(21px, 2vw, 28px);
+  letter-spacing: -0.6px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.launch,
+.rate,
+.search-tools small,
+.queue-count {
+  margin-left: auto;
+}
+.launch {
+  flex-shrink: 0;
+}
+.roster-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 2px 5px #19362905;
+}
+.phase-row,
+.metrics,
+.search-tools,
+.quick-actions,
+.identity {
+  padding: 14px 22px;
+  flex-wrap: wrap;
+}
+.rate strong {
+  font-size: 16px;
+  color: var(--accent);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-top: 4px;
+}
+.metrics > * {
+  font-size: 12px;
+  text-align: left;
+  color: #546966;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.metrics > *:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+.metrics strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.3;
+  color: #203b35;
+  font-weight: 650;
+}
+.metrics > *:nth-child(2) strong,
+.row-status[data-status='Completed'] {
+  color: #216148;
+}
+.metrics > *:nth-child(3) strong,
+.row-status[data-status='In progress'] {
+  color: #90601c;
+}
+.metrics > *:last-child strong,
+.row-status[data-status='Absent'],
+.absence-note {
+  color: #945341;
+}
+.metrics button:hover,
+.metrics button[aria-pressed='true'] {
+  text-decoration: underline;
+}
+.segments {
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  background: #e2e8e6;
+}
+.segments i:first-child {
+  background: #45856d;
+}
+.segments i:nth-child(2) {
+  background: #e8bd6d;
+}
+.segments i:nth-child(4) {
+  background: #c88876;
+}
+.search-tools label,
+.search-tools select {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #d6e1dc;
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 38px;
+  font-size: 13px;
+  max-width: 100%;
+}
+.search-tools input {
+  width: 165px;
+  min-width: 0;
+}
+.search-tools .secondary-button {
+  min-height: 36px;
+  padding: 7px 12px;
+}
+.roster-scroll {
+  overflow: auto;
+  max-height: max(300px, calc(100dvh - 490px));
+  border-radius: 0 0 14px 14px;
+}
+.roster table {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.roster th,
+.roster td {
+  padding: 11px 10px;
+  border-top: 1px solid #e8eeeb;
+}
+.roster th {
+  position: sticky;
+  top: 0;
+  background: #f5f8f6;
+  color: #506860;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 1;
+}
+.roster :is(td, th):first-child {
+  padding-left: 22px;
+}
+.roster tr.selected {
+  background: #f2f8f4;
+}
+.roster tr.selected td:first-child {
+  box-shadow: inset 3px 0 #4a846d;
+}
+.roster td:last-child {
+  width: 98px;
+}
+.roster .icon-button {
+  color: #43645b;
+}
+.person {
+  font-weight: 600;
+  text-align: left;
+  min-width: 145px;
+  overflow-wrap: anywhere;
+}
+.person:hover {
+  text-decoration: underline;
+}
+.level-chip,
+.row-status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.row-status {
+  font-weight: 600;
+  white-space: nowrap;
+  background: #edf1f2;
+  color: #536464;
+}
+.row-status[data-status='Completed'] {
+  background: #e3f2e9;
+}
+.row-status[data-status='In progress'] {
+  background: #fff4d9;
+}
+.row-status[data-status='Absent'] {
+  background: #f9eae6;
+}
+.quick {
+  max-width: 1090px;
+  margin: auto;
+  outline: none;
+}
+.quick-top {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.quick .identity {
+  gap: 15px;
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  border-radius: 14px 14px 0 0;
+}
+.identity .avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+.queue-count {
+  text-align: right;
+}
+.quick .stack-grid {
+  padding: 24px 32px 14px;
+}
+.quick .entry-focus {
+  outline: 2px solid #77a591;
+  outline-offset: 7px;
+  border-radius: 8px;
+}
+.quick .stack-level {
+  height: clamp(45px, 6.2vh, 68px);
+  min-height: 44px;
+}
+.extra,
+.quick-actions {
+  border-top: 1px solid var(--border);
+}
+.extra summary {
+  padding: 12px 22px;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.quick-actions {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  z-index: 2;
+  gap: 18px;
+  border-radius: 0 0 14px 14px;
+}
+.quick-actions button:nth-last-child(3) {
+  margin-left: auto;
+}
+.shortcuts {
+  justify-content: center;
+  font-size: 12px;
+  gap: 18px;
+  padding: 16px 0;
+}
+.entry-warning {
+  padding: 9px 20px;
+  background: #fff4da;
+  color: #864a1c;
+}
+.end-card {
+  padding: 28px;
+}
+.end-card > * {
+  margin-bottom: 16px;
+}
+.end-card .metrics {
+  padding: 18px 0;
+}
+@media (max-width: 1200px) {
+  .lesson-mode .workspace-content {
+    padding: 18px;
+  }
+  .overview {
+    grid-template-columns: 166px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .roster td,
+  .roster th {
+    padding: 9px 5px;
+  }
+  .roster :is(td, th):first-child {
+    padding-left: 10px;
+  }
+  .person {
+    min-width: 128px;
+  }
+  .search-tools {
+    padding: 12px;
+  }
+  .title-row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 960px) {
+  .overview {
+    display: block;
+  }
+  .lesson-picker nav {
+    flex-direction: row;
+    margin: 0 0 12px;
+  }
+  .lesson-picker nav button {
+    min-width: 138px;
+    padding: 6px 10px;
+  }
+  .lesson-picker time {
+    display: none;
+  }
+  .quick-actions {
+    gap: 8px;
+  }
+  .quick .stack-grid {
+    gap: 18px;
+    padding: 20px;
+  }
+}
+@media (max-width: 700px) {
+  .app-header {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .mode-nav {
+    margin: 0;
+  }
+  .mode-nav button {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .mode-nav svg,
+  .app-header .demo-badge,
+  .shortcuts {
+    display: none;
+  }
+  .app-header .brand {
+    font-size: 21px;
+    gap: 5px;
+  }
+  .app-header .brand-mark {
+    width: 22px;
+    gap: 2px;
+  }
+  .app-header .brand-mark i {
+    height: 5px;
+  }
+  .app-header .header-actions {
+    gap: 2px;
+  }
+  .app-header .save-status {
+    font-size: 10px;
+    max-width: 54px;
+    line-height: 1.2;
+  }
+  .app-header .save-status svg {
+    display: none;
+  }
+  .lesson-mode .workspace-content {
+    padding: 10px;
+  }
+  .launch {
+    margin: 0;
+    flex-wrap: wrap;
+  }
+  .metrics {
+    padding: 10px;
+    gap: 5px;
+  }
+  .metrics > * {
+    font-size: 10px;
+    padding-left: 5px;
+    overflow-wrap: anywhere;
+  }
+  .metrics strong {
+    font-size: 18px;
+  }
+  .phase-row,
+  .quick .identity,
+  .quick-actions {
+    padding: 10px;
+    gap: 8px;
+  }
+  .rate,
+  .search-tools small {
+    margin: 0;
+  }
+  .search-tools label {
+    flex: 1;
+    min-width: 130px;
+  }
+  .search-tools input {
+    width: 100%;
+  }
+  .roster-scroll {
+    max-height: 60dvh;
+  }
+  .roster thead {
+    display: none;
+  }
+  .roster :is(table, tbody) {
+    display: block;
+  }
+  .roster tr {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .roster td,
+  .roster td:first-child {
+    border: 0;
+    padding: 0;
+  }
+  .roster tr.selected td:first-child {
+    box-shadow: none;
+  }
+  .roster td:first-child {
+    width: 100%;
+  }
+  .roster td:last-child {
+    margin-left: auto;
+    width: auto;
+  }
+  .roster td:nth-child(5) {
+    margin-right: 4px;
+  }
+  .quick .identity .avatar {
+    display: none;
+  }
+  .quick .identity h1 {
+    font-size: 18px;
+  }
+  .quick .identity small {
+    font-size: 10px;
+  }
+  .quick .stack-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 22px;
+  }
+  .quick-actions button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .quick-actions button svg {
+    display: none;
+  }
+  .quick-actions button:nth-last-child(3) {
+    margin: 0;
+  }
+  .quick-top {
+    gap: 4px;
+  }
+  .end-card {
+    padding: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .quick-actions .primary-button {
+    flex: 1;
+    justify-content: center;
+  }
+  .roster td:nth-child(2):before,
+  .roster td:nth-child(3):before,
+  .roster td:nth-child(4):before {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .roster td:nth-child(2):before {
+    content: 'Independence';
+  }
+  .roster td:nth-child(3):before {
+    content: 'Number';
+  }
+  .roster td:nth-child(4):before {
+    content: 'Complexity';
+  }
+}

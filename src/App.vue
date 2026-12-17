@@ -24,7 +24,17 @@ function draftText(record: Assessment) {
   if (record.teacherNotes) lines.push('Teacher notes — ' + record.teacherNotes)
   return lines.join('\n')
 }
+import { useWorkspace } from './stores/workspace'
+import ClassOverview from './components/ClassOverview.vue'
+import QuickEntry from './components/QuickEntry.vue'
 const tracker = useTracker()
+const w = useWorkspace()
+watch(
+  () => [w.lessons, !!w.batch],
+  () => {
+    document.getElementById('workspace')?.scrollTo(0, 0)
+  },
+)
 const manager = ref<{ action: string; id?: string }>()
 function openManager(action: string, id?: string) {
   tracker.flush()
@@ -63,14 +73,21 @@ function onStudentSelected() {
     @toggle-sidebar="sidebarOpen = !sidebarOpen"
     @reset="tracker.beginAction({ type: 'reset' })"
   />
-  <div class="app-body" :class="{ 'sidebar-closed': !sidebarOpen }">
+  <div
+    class="app-body"
+    :class="{ 'sidebar-closed': !sidebarOpen || w.lessons, 'lesson-mode': w.lessons }"
+  >
     <button
-      v-if="sidebarOpen"
+      v-if="sidebarOpen && !w.lessons"
       class="sidebar-scrim"
       aria-label="Close student list"
       @click="sidebarOpen = false"
     ></button>
-    <StudentSidebar v-if="sidebarOpen" @manage="openManager" @select="onStudentSelected" />
+    <StudentSidebar
+      v-if="sidebarOpen && !w.lessons"
+      @manage="openManager"
+      @select="onStudentSelected"
+    />
     <main id="workspace" tabindex="-1">
       <div class="workspace-content">
         <div
@@ -121,25 +138,40 @@ function onStudentSelected() {
             Discard unavailable draft
           </button>
         </details>
-        <StudentProfileHeader />
-        <div v-if="!tracker.student" class="empty-panel">
-          <h2>No students yet.</h2>
-          <button
-            class="primary-button"
-            :disabled="tracker.editBlocked"
-            @click="openManager('addStudent')"
+        <div v-if="tracker.attendanceDraft" class="save-error">
+          <span
+            >Unsaved attendance · {{ tracker.attendanceDraft.owner.name }} ·
+            {{ tracker.attendanceDraft.course.topic }}</span
+          ><button
+            class="secondary-button"
+            @click="tracker.beginAction({ type: 'cancelAttendance' })"
           >
-            Add student</button
-          ><button class="text-button" @click="openManager('archivedStudent')">
-            Archived students
+            Discard change
           </button>
         </div>
-        <LessonNavigation @manage="openManager" />
-        <AssessmentPanel
-          v-if="tracker.student && tracker.lesson"
-          @entire="tracker.beginAction({ type: 'entire' })"
-          @clear="tracker.beginAction({ type: 'clear' })"
-        />
+        <QuickEntry v-if="w.batch" />
+        <ClassOverview v-else-if="w.lessons" @manage="openManager" />
+        <template v-else>
+          <StudentProfileHeader />
+          <div v-if="!tracker.student" class="empty-panel">
+            <h2>No students yet.</h2>
+            <button
+              class="primary-button"
+              :disabled="tracker.editBlocked"
+              @click="openManager('addStudent')"
+            >
+              Add student</button
+            ><button class="text-button" @click="openManager('archivedStudent')">
+              Archived students
+            </button>
+          </div>
+          <LessonNavigation @manage="openManager" />
+          <AssessmentPanel
+            v-if="tracker.student && tracker.lesson"
+            @entire="tracker.beginAction({ type: 'entire' })"
+            @clear="tracker.beginAction({ type: 'clear' })"
+          />
+        </template>
         <footer class="workspace-footer">
           <span>STACKER <span class="middot">/</span> STUDENT LEARNING GROWTH</span
           ><span>Small steps. Meaningful growth.</span>

@@ -15,14 +15,17 @@ import {
   type Selection,
 } from '../domain/catalog'
 import { demoRecords } from '../fixtures/demo'
+import { validAttendance, type Attendance } from '../domain/overview'
 export type { Selection }
-export const STORAGE_KEY = 'stacker.data.v3'
+export const STORAGE_KEY = 'stacker.data.v4'
+export const V3_KEY = 'stacker.data.v3'
 export const LEGACY_KEY = 'stacker.demo.v1'
-export const BACKUP_KEY = 'stacker.backup.pre-v3'
+export const BACKUP_KEY = 'stacker.backup.pre-v4'
 export const NAVIGATION_KEY = 'stacker.navigation.v1'
 export const EDIT_LOCK = 'stacker.assessments.editor'
 export interface Snapshot extends Catalog {
-  version: 3
+  version: 4
+  attendance: Attendance
   records: Record<string, Assessment>
   selection: Selection
 }
@@ -52,7 +55,13 @@ export function freshSnapshot(): Snapshot {
     sentenceExample: 'Neko ga suki desu.',
     teacherNotes: 'Used a sentence independently after practice.',
   })
-  return { version: 3, ...initialCatalog(), records: normalize(records), selection: { ...initial } }
+  return {
+    version: 4,
+    attendance: {},
+    ...initialCatalog(),
+    records: normalize(records),
+    selection: { ...initial },
+  }
 }
 function normalize(records: Record<string, Assessment>) {
   return Object.fromEntries(
@@ -92,8 +101,9 @@ export function validSnapshot(value: unknown): value is Snapshot {
   if (!value || typeof value !== 'object') return false
   const data = value as Snapshot
   if (
-    data.version !== 3 ||
+    data.version !== 4 ||
     !validCatalog(data) ||
+    !validAttendance(data, data.attendance) ||
     !validRecords(data, data.records) ||
     !data.selection
   )
@@ -112,6 +122,21 @@ export function migrate(raw: string): Snapshot {
     records: Record<string, Assessment>
     selection?: Selection
   }
+  if (legacy?.version === 3) {
+    const source = legacy as unknown as Catalog & { records: Record<string, Assessment> }
+    if (!validCatalog(source) || !validRecords(source, source.records))
+      throw Error('Invalid V3 data')
+    const { classrooms, students, lessons, records } = source
+    return {
+      version: 4,
+      classrooms,
+      students,
+      lessons,
+      records,
+      attendance: {},
+      selection: recover(source, initial),
+    }
+  }
   const catalog = initialCatalog()
   if (!legacy || ![1, 2].includes(legacy.version) || !validRecords(catalog, legacy.records, true))
     throw Error('Unsupported or corrupt legacy data')
@@ -119,7 +144,8 @@ export function migrate(raw: string): Snapshot {
   if (!selection) throw Error('Missing legacy selection')
   const data: Snapshot = {
     ...catalog,
-    version: 3,
+    version: 4,
+    attendance: {},
     selection: recover(catalog, selection),
     records: normalize(
       Object.fromEntries(
@@ -142,14 +168,20 @@ export function migrate(raw: string): Snapshot {
 }
 function decode(raw: string) {
   const data = parseStoredJson(raw) as Snapshot
-  if (!data || data.version !== 3 || !validCatalog(data) || !validRecords(data, data.records))
+  if (
+    !data ||
+    data.version !== 4 ||
+    !validCatalog(data) ||
+    !validAttendance(data, data.attendance) ||
+    !validRecords(data, data.records)
+  )
     throw Error('Invalid or unsupported stored data')
   data.selection = recover(data, initial)
   return data
 }
 export function load(storage: StoragePort, navigation?: StoragePort): Snapshot {
   const raw = storage.getItem(STORAGE_KEY)
-  const old = raw === null ? storage.getItem(LEGACY_KEY) : null
+  const old = raw === null ? (storage.getItem(V3_KEY) ?? storage.getItem(LEGACY_KEY)) : null
   const data = raw !== null ? decode(raw) : old !== null ? migrate(old) : freshSnapshot()
   if (navigation) {
     const nav = navigation.getItem(NAVIGATION_KEY)
@@ -161,18 +193,26 @@ export function load(storage: StoragePort, navigation?: StoragePort): Snapshot {
   }
   return data
 }
-// Only the lock holder may initialise or migrate. Older clients cannot overwrite the V3 key.
+// Only the lock holder may initialise or migrate. Older clients cannot overwrite the V4 key.
 export function initialize(storage: StoragePort) {
   if (storage.getItem(STORAGE_KEY) !== null) return load(storage)
-  const raw = storage.getItem(LEGACY_KEY)
+  const v3 = storage.getItem(V3_KEY)
+  const sourceKey = v3 === null ? LEGACY_KEY : V3_KEY
+  const raw = v3 ?? storage.getItem(sourceKey)
   const data = raw === null ? freshSnapshot() : migrate(raw)
   if (raw !== null) {
-    storage.setItem(BACKUP_KEY, raw)
-    if (storage.getItem(BACKUP_KEY) !== raw || storage.getItem(LEGACY_KEY) !== raw)
+    const backup = storage.getItem(BACKUP_KEY)
+    if (backup !== null && backup !== raw) throw Error('Different backup already exists')
+    if (backup === null) storage.setItem(BACKUP_KEY, raw)
+    if (
+      storage.getItem(BACKUP_KEY) !== raw ||
+      storage.getItem(sourceKey) !== raw ||
+      storage.getItem(STORAGE_KEY) !== null
+    )
       throw Error('Backup verification failed')
   }
-  save(storage, data)
   try {
+    save(storage, data)
     const saved = load(storage)
     if (JSON.stringify(payload(saved)) !== JSON.stringify(payload(data)))
       throw Error('Verification failed')
@@ -184,6 +224,8 @@ export function initialize(storage: StoragePort) {
 }
 function parseStoredJson(raw: string): unknown {
   const parsed: unknown = JSON.parse(raw)
+  // A byte-identical round trip guarantees there were no duplicate keys.
+  if (JSON.stringify(parsed) === raw) return parsed
   // JSON.parse silently keeps the last duplicate key; reject ambiguous assessment snapshots.
   const tokens = raw.match(/"(?:\\.|[^"\\])*"|[{}:,]|\[|\]/g) ?? []
   const objects: Array<Set<string> | null> = []
@@ -203,7 +245,8 @@ function parseStoredJson(raw: string): unknown {
 
 function payload(data: Snapshot) {
   return {
-    version: 3,
+    version: 4,
+    attendance: data.attendance,
     classrooms: data.classrooms,
     students: data.students,
     lessons: data.lessons,
@@ -212,8 +255,16 @@ function payload(data: Snapshot) {
 }
 export function save(storage: StoragePort, snapshot: Snapshot) {
   const data = payload(snapshot)
-  if (!validCatalog(data) || !validRecords(data, data.records)) throw Error('Invalid data')
-  storage.setItem(STORAGE_KEY, JSON.stringify(data))
+  if (
+    snapshot.version !== 4 ||
+    !validCatalog(data) ||
+    !validAttendance(data, data.attendance) ||
+    !validRecords(data, data.records)
+  )
+    throw Error('Invalid data')
+  const raw = JSON.stringify(data)
+  storage.setItem(STORAGE_KEY, raw)
+  if (storage.getItem(STORAGE_KEY) !== raw) throw Error('Write verification failed')
 }
 export function saveNavigation(storage: StoragePort, selection: Selection) {
   storage.setItem(NAVIGATION_KEY, JSON.stringify(selection))

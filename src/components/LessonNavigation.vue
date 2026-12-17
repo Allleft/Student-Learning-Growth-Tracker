@@ -94,7 +94,11 @@ function scroll(direction: number) {
               :status="
                 completion(tracker.assessment(tracker.selection.studentId, lesson.id, 'inClass'))
               "
-            />In</span
+            />{{
+              tracker.catalog.attendance[tracker.selection.studentId + ':' + lesson.id]
+                ? 'Absent'
+                : 'In'
+            }}</span
           ><span
             ><CompletionBadge
               compact

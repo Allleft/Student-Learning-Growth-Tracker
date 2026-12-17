@@ -2,7 +2,9 @@
 
 A local, teacher-facing demo for recording student reflections across **Independence**, **Number**, and **Complexity**. The three interactive Stacks preserve the paper rubric's five levels, pastel colors, labels, bottom headings, and top-to-bottom order.
 
-**Current implementation is M2.** Compare the two phases, record student reflections and teacher observations, and manage the roster, lessons and terms. All records stay in the current browser. See [implementation](docs/M2_IMPLEMENTATION.md), [data model](docs/M2_DATA_MODEL.md), [migration and recovery](docs/M2_MIGRATION.md), [test report](docs/M2_TEST_REPORT.md), [UI review](docs/M2_UI_REVIEW.md), [integrity review](docs/M2_DATA_INTEGRITY_REVIEW.md) and [completion report](docs/M2_COMPLETION_REPORT.md).
+**M3 adds a Lessons workspace, Quick Entry and attendance.** Students remains the default for individual records. Open Lessons for a class overview and choose Quick Entry. Try 2, 3, 2, Enter. The first three keys select the rubric and Enter checks the saved assessment before advancing. Choose Skip for partial work. Marking an in-class absence keeps existing work and allows a later makeup.
+
+See the [implementation](docs/M3_IMPLEMENTATION.md), [Quick Entry guide](docs/M3_QUICK_ENTRY.md), [attendance rules](docs/M3_ATTENDANCE.md), [schema](docs/M3_DATA_MODEL.md), [migration](docs/M3_MIGRATION.md), [integrity review](docs/M3_DATA_INTEGRITY_REVIEW.md), [UI review](docs/M3_UI_REVIEW.md), [tests](docs/M3_TEST_REPORT.md), [performance](docs/M3_PERFORMANCE.md) and [completion report](docs/M3_COMPLETION_REPORT.md). The [M2 implementation](docs/M2_IMPLEMENTATION.md) describes the individual workspace.
 
 ## Run locally
 
@@ -36,7 +38,7 @@ The student list supports case-insensitive search and can be collapsed for iPad.
 - Two fictional classes: 5A with 30 students and 5B with 10; six lessons per class.
 - Partial, completed, and empty records. Both phases must be complete for a lesson to count as complete.
 - Null means unrecorded; levels are not converted into grades, averages, or rankings.
-- Schema V3 uses `stacker.data.v3`. On first upgrade the editing tab verifies V1/V2 data and a recoverable raw backup before writing V3. Close older app versions to avoid diverging histories. See [migration](docs/M2_MIGRATION.md) before resetting.
+- Schema V4 uses `stacker.data.v4`. A verified migration from V1, V2 or V3 keeps the source key and adds an empty attendance map. Close older app versions before upgrading. Read [migration](docs/M3_MIGRATION.md) before resetting.
 - Stack selections save immediately. Text is marked pending on input and saved after 400 ms of inactivity or on leaving the field. A failed write keeps edits in memory and displays **Retry save**. Avoid closing or refreshing until saving succeeds.
 - Recovery merges pending edits with the latest stored records. If another tab changed the same assessment, saving is explicitly blocked and local selections remain visible; Retry rechecks without choosing a winner. There is no automatic conflict-resolution UI. Reset is a confirmed reset of all demo data, not a merge operation.
 - Corrupt/unsupported data is preserved, with editing disabled until loading succeeds or the user explicitly resets the demo.
@@ -59,7 +61,7 @@ npm run preview
 
 Playwright starts the development server automatically and saves generated screenshots to the ignored `.local/screenshots/` directory. Build output goes to `dist/`.
 
-For the full M2 check on Windows, install the bundled Playwright Chromium and run `node scripts/verify-m2.mjs` with ports 8157 and 8158 free. This performs a clean install, all tests, production build, history-navigation probe, dependency audits and preview smoke test. M2 evidence is in `.local/m2/`. Browser tests use isolated contexts. Existing M1 reports describe historical releases.
+On Windows, run `node scripts/verify-m3.mjs` from a clean install for the automated suite, production build and separate history probes. With the development server running on 8157, run `node scripts/measure-m3.mjs` for isolated performance samples. Screenshots and JSON results go under `.local/m3/`. Older reports document their historical milestones.
 
 ## Architecture
 
@@ -76,4 +78,4 @@ See [M1 implementation](docs/M1_IMPLEMENTATION.md), [M1 test report](docs/M1_TES
 
 Only fictional students are included. The supplied paper screenshot is a visual reference and is **not copied into this repository**. Reference material, local evidence, credentials, browser output, dependencies, and build output are ignored by Git. No analytics, external runtime services, or external fonts are used.
 
-M2 is reviewed on `feature/m2-compare` against `main`. Quick entry, analytics, grading, accounts, a backend and deployment remain outside this milestone.
+M3 is reviewed on `feature/m3-quick-entry` against `main`. Future work requires independent approval.

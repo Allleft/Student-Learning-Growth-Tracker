@@ -167,13 +167,13 @@ test('write failure keeps edits and retry persists them', async ({ page }) => {
 })
 
 test('corrupt storage is protected until reset, with a cancel escape', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('stacker.data.v3', '{"version":99}'))
+  await page.evaluate(() => localStorage.setItem('stacker.data.v4', '{"version":99}'))
   await page.reload()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(stack(page, 'number').getByRole('radio').first()).toBeDisabled()
   await page.getByRole('button', { name: 'Reset demo data' }).click()
   await page.keyboard.press('Escape')
-  expect(await page.evaluate(() => localStorage.getItem('stacker.data.v3'))).toBe('{"version":99}')
+  expect(await page.evaluate(() => localStorage.getItem('stacker.data.v4'))).toBe('{"version":99}')
   await page.getByRole('button', { name: 'Reset demo data' }).click()
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -207,7 +207,7 @@ test('30 students × two phases preserve all 60 identifiable records', async ({ 
   await page.locator('#teacherNotes').blur()
   await page.reload()
   const records = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('stacker.data.v3')!).records as Record<string, unknown>,
+    () => JSON.parse(localStorage.getItem('stacker.data.v4')!).records as Record<string, unknown>,
   )
   expect(Object.keys(records).filter((key) => key.includes(':5a-lesson-6:'))).toHaveLength(60)
   for (const [key, value] of Object.entries(expected))

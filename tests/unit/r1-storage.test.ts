@@ -37,7 +37,7 @@ async function editable() {
 }
 
 describe('M1-R1 storage integrity', () => {
-  it('migrates valid v1 records without mixing navigation into schema v3', async () => {
+  it('migrates valid v1 records without mixing navigation into schema v4', async () => {
     const legacy = freshSnapshot()
     legacy.selection.phase = 'afterClass'
     legacy.records['student-1:5a-lesson-3:afterClass']!.number = 5
@@ -49,7 +49,7 @@ describe('M1-R1 storage integrity', () => {
     expect(store.selection.phase).toBe('afterClass')
     store.setLevel('complexity', 4)
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
-    expect(saved.version).toBe(3)
+    expect(saved.version).toBe(4)
     expect(saved.selection).toBeUndefined()
     expect(
       load(localStorage, sessionStorage).records['student-1:5a-lesson-3:afterClass'],

@@ -2,6 +2,9 @@
 import { Check, AlertCircle, PanelLeft, RotateCcw, ChevronDown } from '@lucide/vue'
 
 import { useTracker } from '../stores/tracker'
+import { useWorkspace } from '../stores/workspace'
+import { Users, BookOpen } from '@lucide/vue'
+const w = useWorkspace()
 const tracker = useTracker()
 defineProps<{ sidebarOpen: boolean }>()
 defineEmits<{ toggleSidebar: []; reset: [] }>()
@@ -12,8 +15,14 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span
       ><span>stacker<span class="brand-dot">.</span></span>
     </div>
-    <span class="header-divider"></span
-    ><span class="header-subtitle">Learning, one step at a time.</span>
+    <nav aria-label="Workspace" class="mode-nav">
+      <button :disabled="!!w.batch" :aria-pressed="!w.lessons" @click="w.switchMode(false)">
+        <Users :size="16" />Students
+      </button>
+      <button :disabled="!!w.batch" :aria-pressed="w.lessons" @click="w.switchMode(true)">
+        <BookOpen :size="16" />Lessons
+      </button>
+    </nav>
     <div class="header-actions">
       <span class="demo-badge"><span></span>Demo mode</span>
       <span class="save-status" role="status"
@@ -44,6 +53,7 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
   <div class="workspace-bar">
     <div class="class-switcher">
       <button
+        v-if="!w.lessons"
         class="icon-button"
         :aria-expanded="sidebarOpen"
         aria-controls="student-sidebar"
@@ -56,6 +66,7 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
       <div class="select-wrap">
         <select
           id="classroom"
+          :disabled="!!w.batch"
           :value="tracker.classroom.id"
           @change="tracker.selectClass(($event.target as HTMLSelectElement).value)"
         >
@@ -70,10 +81,14 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
       </div>
     </div>
     <span class="workspace-label"
-      >Student workspace <span>/</span> <strong>Assessments</strong></span
+      >{{ w.lessons ? 'Lessons' : 'Student workspace' }} <span>/</span>
+      <strong>{{
+        w.batch ? 'Quick Entry' : w.lessons ? 'Class overview' : 'Assessments'
+      }}</strong></span
     >
     <select
       class="term-picker"
+      :disabled="!!w.batch"
       aria-label="Term"
       :value="tracker.selection.term"
       @change="tracker.selectTerm(Number(($event.target as HTMLSelectElement).value))"
