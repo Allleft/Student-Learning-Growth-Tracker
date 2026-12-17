@@ -117,7 +117,11 @@ describe('M1-R1.1 pending recovery', () => {
     failWrites = false
     store.retry()
     expect(load(localStorage).records[emily]!.number).toBe(5)
-    expect(load(localStorage).records[jack]).toEqual({ independence: 4, number: 1, complexity: 5 })
+    expect(load(localStorage).records[jack]).toMatchObject({
+      independence: 4,
+      number: 1,
+      complexity: 5,
+    })
   })
   it('03 blocks same-record conflict and repeated retries without rebasing the pending baseline', async () => {
     const store = await pendingEditor()
@@ -215,13 +219,13 @@ describe('M1-R1.1 pending recovery', () => {
     await show()
     expect(store.assessment('student-1', '5a-lesson-3', 'inClass').number).toBe(5)
     expect(store.assessment('student-2', '5a-lesson-6', 'afterClass').complexity).toBe(4)
-    expect(store.current).toEqual({ independence: null, number: null, complexity: null })
+    expect(store.current).toMatchObject({ independence: null, number: null, complexity: null })
     failWrites = false
     store.retry()
     const saved = load(localStorage).records
     expect(saved[emily]!.number).toBe(5)
     expect(saved['student-2:5a-lesson-6:afterClass']!.complexity).toBe(4)
-    expect(saved['student-1:5a-lesson-3:afterClass']).toEqual(store.current)
+    expect(saved['student-1:5a-lesson-3:afterClass']).toMatchObject(store.current)
     expect(store.dirty).toBe(false)
   })
   it('09 failed reset preserves pending data; confirmed successful reset clears it', async () => {

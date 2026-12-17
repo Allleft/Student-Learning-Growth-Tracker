@@ -58,7 +58,7 @@ test('active lesson stays unique during immediate switching, old hover and keybo
     )
     await expect(page.locator('.assessment-panel')).toHaveAttribute('data-phase', 'inClass')
     const current = await page.evaluate((id) => {
-      const record = JSON.parse(localStorage.getItem('stacker.demo.v1') ?? '{"records":{}}')
+      const record = JSON.parse(localStorage.getItem('stacker.data.v3') ?? '{"records":{}}')
         .records[`student-1:${id}:inClass`]
       return (
         record ??
@@ -87,7 +87,7 @@ test('active lesson stays unique during immediate switching, old hover and keybo
     expect(
       await page.evaluate(
         (id) =>
-          JSON.parse(localStorage.getItem('stacker.demo.v1')!).records[`student-1:${id}:inClass`]
+          JSON.parse(localStorage.getItem('stacker.data.v3')!).records[`student-1:${id}:inClass`]
             .number,
         `5a-lesson-${number}`,
       ),
@@ -133,7 +133,7 @@ test('rapid switch/edit/reload writes only the captured current target', async (
   await page.reload()
   await expect(chosen(page, 'complexity')).toHaveAttribute('data-level', '4')
   const records = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('stacker.demo.v1')!).records,
+    () => JSON.parse(localStorage.getItem('stacker.data.v3')!).records,
   )
   for (const number of [6, 1, 4, 3])
     expect(records[`student-1:5a-lesson-${number}:afterClass`].complexity).toBe((number % 5) + 1)
@@ -200,6 +200,7 @@ test('visual states are independent, stable in size, and retain paper colors', a
 test('twenty lessons and same-name fixture students remain usable without changing demo fixtures', async ({
   page,
 }) => {
+  await page.evaluate(() => localStorage.removeItem('stacker.data.v3'))
   await page.route('**/src/fixtures/demo.ts*', async (route) => {
     const response = await route.fetch()
     const body = await response.text()
@@ -207,7 +208,7 @@ test('twenty lessons and same-name fixture students remain usable without changi
       response,
       body:
         body +
-        '\nstudents[0].name = "Alex Taylor"; students[1].name = "Alex Taylor"; for (let number = 7; number <= 20; number++) lessons.push({ id: `5a-lesson-${number}`, classroomId: "5a", number, topic: `Practice ${number}`, date: "2026-06-01", term: 2 });\n',
+        '\nstudents[0].name = "Alex Taylor"; students[1].name = "Alex Taylor"; for (let number = 7; number <= 20; number++) lessons.push({ id: `5a-lesson-${number}`, classroomId: "5a", number, topic: `Practice ${number}`, date: "2026-06-01", term: 1 });\n',
     })
   })
   await page.reload()
@@ -245,7 +246,7 @@ test('pending writes survive navigation, retry and refresh', async ({ page }) =>
       },
     })
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'stacker.demo.v1') throw new DOMException('Full', 'QuotaExceededError')
+      if (key === 'stacker.data.v3') throw new DOMException('Full', 'QuotaExceededError')
       original.call(this, key, value)
     }
   })
@@ -292,7 +293,7 @@ test('cross-tab A: different students/lessons survive an explicit editor handoff
   await other.reload()
   await expect(chosen(other, 'complexity')).toHaveAttribute('data-level', '4')
   const records = await other.evaluate(
-    () => JSON.parse(localStorage.getItem('stacker.demo.v1')!).records,
+    () => JSON.parse(localStorage.getItem('stacker.data.v3')!).records,
   )
   expect(records['student-1:5a-lesson-3:inClass'].number).toBe(5)
   expect(records['student-2:5a-lesson-2:inClass'].complexity).toBe(4)
@@ -322,7 +323,7 @@ test('cross-tab B: opposite phases and navigation remain separate', async ({ pag
   await choose(other, 'number', 1)
   await other.reload()
   const records = await other.evaluate(
-    () => JSON.parse(localStorage.getItem('stacker.demo.v1')!).records,
+    () => JSON.parse(localStorage.getItem('stacker.data.v3')!).records,
   )
   expect(records['student-1:5a-lesson-3:inClass'].independence).toBe(5)
   expect(records['student-1:5a-lesson-3:afterClass'].number).toBe(1)
@@ -353,9 +354,9 @@ test('cross-tab C: stale and simultaneous same-record attempts cannot overwrite 
   await expect(chosen(other, 'number')).toHaveAttribute('data-level', '5')
   const before = await other.evaluate(
     () =>
-      JSON.parse(localStorage.getItem('stacker.demo.v1')!).records['student-1:5a-lesson-3:inClass'],
+      JSON.parse(localStorage.getItem('stacker.data.v3')!).records['student-1:5a-lesson-3:inClass'],
   )
-  expect(before).toEqual({ independence: 2, number: 5, complexity: 4 })
+  expect(before).toMatchObject({ independence: 2, number: 5, complexity: 4 })
   await page.close()
   await other.getByRole('button', { name: 'Enable editing' }).click()
   await choose(other, 'independence', 4)

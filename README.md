@@ -2,7 +2,7 @@
 
 A local, teacher-facing demo for recording student reflections across **Independence**, **Number**, and **Complexity**. The three interactive Stacks preserve the paper rubric's five levels, pastel colors, labels, bottom headings, and top-to-bottom order.
 
-**Current implementation: M1-R1.1.** M1-R1's interface and single-editor model are retained, with targeted protection for pending edits during lock/BFCache recovery. See the [recovery fix](docs/M1_R1_1/FIX_SUMMARY.md) and [current regression results](docs/M1_R1_1/TEST_REPORT.md). M2 remains out of scope.
+**Current implementation is M2.** Compare the two phases, record student reflections and teacher observations, and manage the roster, lessons and terms. All records stay in the current browser. See [implementation](docs/M2_IMPLEMENTATION.md), [data model](docs/M2_DATA_MODEL.md), [migration and recovery](docs/M2_MIGRATION.md), [test report](docs/M2_TEST_REPORT.md), [UI review](docs/M2_UI_REVIEW.md), [integrity review](docs/M2_DATA_INTEGRITY_REVIEW.md) and [completion report](docs/M2_COMPLETION_REPORT.md).
 
 ## Run locally
 
@@ -22,7 +22,10 @@ Open [Stacker](http://127.0.0.1:8157). The server binds to the local machine onl
 3. Select a different level in each Stack. Each dimension is independent; clicking the same level keeps it selected.
 4. Switch to **After Class** to see its separate **make it up with help / 21-50 / sentence** record.
 5. Switch students or lessons, then reload. Changes and navigation are restored.
-6. Use a Stack's **Clear** button to remove one choice; **Clear phase** asks before removing all three.
+6. Use a Stack's **Clear** button to remove one choice; **Clear stack selections** removes the three levels and exact count while keeping the text. **Clear entire assessment** also removes the current phase’s text. Both require confirmation.
+7. Add optional reflection, example and teacher notes below the Stacks. Enter a positive exact count and press Enter or **Apply count**. Resolve any range mismatch before saving.
+8. Choose **Compare** to inspect both phases and their per-dimension differences. Use **Edit In Class** or **Edit After Class** to return to the relevant phase.
+9. Use the plus and archive controls beside Students and Lessons. Use the ellipsis to edit or archive a specific student or the selected lesson. Filter by term in the top bar.
 
 Use Tab to enter a Stack, arrow keys to select adjacent levels, Home/End for the top/bottom, and Space/Enter to select. Selected levels have a dark outline, checkmark, and accessible checked state.
 
@@ -33,8 +36,8 @@ The student list supports case-insensitive search and can be collapsed for iPad.
 - Two fictional classes: 5A with 30 students and 5B with 10; six lessons per class.
 - Partial, completed, and empty records. Both phases must be complete for a lesson to count as complete.
 - Null means unrecorded; levels are not converted into grades, averages, or rankings.
-- Schema-v2 assessment data in `localStorage` under the historical `stacker.demo.v1` key, keyed by student, lesson, and phase. Valid v1 data migrates on the next successful edit. Navigation is stored separately in per-tab `sessionStorage`.
-- Saves happen immediately. A failed write keeps edits in memory and displays **Retry save**. Avoid closing or refreshing until saving succeeds.
+- Schema V3 uses `stacker.data.v3`. On first upgrade the editing tab verifies V1/V2 data and a recoverable raw backup before writing V3. Close older app versions to avoid diverging histories. See [migration](docs/M2_MIGRATION.md) before resetting.
+- Stack selections save immediately. Text is marked pending on input and saved after 400 ms of inactivity or on leaving the field. A failed write keeps edits in memory and displays **Retry save**. Avoid closing or refreshing until saving succeeds.
 - Recovery merges pending edits with the latest stored records. If another tab changed the same assessment, saving is explicitly blocked and local selections remain visible; Retry rechecks without choosing a winner. There is no automatic conflict-resolution UI. Reset is a confirmed reset of all demo data, not a merge operation.
 - Corrupt/unsupported data is preserved, with editing disabled until loading succeeds or the user explicitly resets the demo.
 - Use the reset icon in the top bar, then **Reset demo**, to restore the original fixtures. Cancel leaves changes intact.
@@ -56,9 +59,7 @@ npm run preview
 
 Playwright starts the development server automatically and saves generated screenshots to the ignored `.local/screenshots/` directory. Build output goes to `dist/`.
 
-On Windows, `node scripts/verify.mjs` performs a clean install, all checks, JSON audits and a production-preview browser check. Stop this project's development server first. It saves command logs, measured viewports and data-integrity results under `.local/r1/verification/`; M1-R1 screenshots are in `.local/r1/screenshots/`. Development port 8157 and preview port 8158 must be available. Do not stop unrelated services.
-
-For the targeted recovery regression, run `node scripts/verify-recovery.mjs`. This runs the required checks, all existing and new tests, a build, and actual Chromium history-navigation probes. Results are saved in `.local/r1-1/verification/`. The BFCache probe uses the full bundled Chromium (`channel: 'chromium'`), an ephemeral localhost port, and records real `pageshow.persisted` values; it distinguishes cached recovery from ordinary page reconstruction.
+For the full M2 check on Windows, install the bundled Playwright Chromium and run `node scripts/verify-m2.mjs` with ports 8157 and 8158 free. This performs a clean install, all tests, production build, history-navigation probe, dependency audits and preview smoke test. M2 evidence is in `.local/m2/`. Browser tests use isolated contexts. Existing M1 reports describe historical releases.
 
 ## Architecture
 
@@ -75,4 +76,4 @@ See [M1 implementation](docs/M1_IMPLEMENTATION.md), [M1 test report](docs/M1_TES
 
 Only fictional students are included. The supplied paper screenshot is a visual reference and is **not copied into this repository**. Reference material, local evidence, credentials, browser output, dependencies, and build output are ignored by Git. No analytics, external runtime services, or external fonts are used.
 
-This implements the local core assessment workspace. Comparison charts, reflection text fields, student/lesson administration, formal scoring, backend services, and deployment remain outside this change. GitHub delivery uses `feature/m1-core` for review against `main`; no public website deployment or automatic merge is included.
+M2 is reviewed on `feature/m2-compare` against `main`. Quick entry, analytics, grading, accounts, a backend and deployment remain outside this milestone.

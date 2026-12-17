@@ -7,6 +7,7 @@ import {
   save,
   saveNavigation,
   STORAGE_KEY,
+  LEGACY_KEY,
   NAVIGATION_KEY,
 } from '../../src/repositories/localStorage'
 import { useTracker } from '../../src/stores/tracker'
@@ -36,18 +37,23 @@ async function editable() {
 }
 
 describe('M1-R1 storage integrity', () => {
-  it('migrates valid v1 records without mixing navigation into schema v2', async () => {
+  it('migrates valid v1 records without mixing navigation into schema v3', async () => {
     const legacy = freshSnapshot()
     legacy.selection.phase = 'afterClass'
     legacy.records['student-1:5a-lesson-3:afterClass']!.number = 5
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy))
+    localStorage.setItem(
+      LEGACY_KEY,
+      JSON.stringify({ version: 1, records: legacy.records, selection: legacy.selection }),
+    )
     const store = await editable()
     expect(store.selection.phase).toBe('afterClass')
     store.setLevel('complexity', 4)
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!)
-    expect(saved.version).toBe(2)
+    expect(saved.version).toBe(3)
     expect(saved.selection).toBeUndefined()
-    expect(load(localStorage, sessionStorage).records['student-1:5a-lesson-3:afterClass']).toEqual({
+    expect(
+      load(localStorage, sessionStorage).records['student-1:5a-lesson-3:afterClass'],
+    ).toMatchObject({
       independence: 3,
       number: 5,
       complexity: 4,
@@ -61,11 +67,11 @@ describe('M1-R1 storage integrity', () => {
     { records: [] },
   ])('protects malformed schema v2 data: %j', async (value) => {
     const raw = JSON.stringify({ version: 2, ...value })
-    localStorage.setItem(STORAGE_KEY, raw)
+    localStorage.setItem(LEGACY_KEY, raw)
     const store = await editable()
     store.setLevel('number', 4)
     expect(store.readBlocked).toBe(true)
-    expect(localStorage.getItem(STORAGE_KEY)).toBe(raw)
+    expect(localStorage.getItem(LEGACY_KEY)).toBe(raw)
   })
   it('rejects duplicate assessment identifiers instead of keeping the last one silently', () => {
     const entry = '"student-1:5a-lesson-3:inClass":{"independence":1,"number":2,"complexity":3}'

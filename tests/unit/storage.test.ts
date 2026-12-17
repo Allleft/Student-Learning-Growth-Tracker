@@ -44,7 +44,7 @@ describe('versioned storage', () => {
     data.selection.phase = 'afterClass'
     save(localStorage, data)
     saveNavigation(sessionStorage, data.selection)
-    expect(load(localStorage, sessionStorage)).toEqual(data)
+    expect(load(localStorage, sessionStorage)).toMatchObject(data)
   })
   it('rejects unsupported versions without overwriting data', async () => {
     localStorage.setItem(STORAGE_KEY, '{"version":2}')
@@ -103,11 +103,11 @@ describe('tracker isolation and recovery', () => {
   it('isolates classes and rejects invalid selections', async () => {
     const store = await editableTracker()
     store.selectClass('5b')
-    expect(store.student.id).toBe('student-31')
+    expect(store.student?.id).toBe('student-31')
     store.selectStudent('student-1')
     store.selectLesson('5a-lesson-3')
-    expect(store.student.id).toBe('student-31')
-    expect(store.lesson.id).toBe('5b-lesson-1')
+    expect(store.student?.id).toBe('student-31')
+    expect(store.lesson?.id).toBe('5b-lesson-1')
   })
   it('keeps edits in memory after failed save and retries the whole snapshot', async () => {
     const store = await editableTracker()
@@ -139,6 +139,6 @@ describe('tracker isolation and recovery', () => {
     store.selectClass('5b')
     store.reset()
     expect(store.selection).toEqual(freshSnapshot().selection)
-    expect(store.current).toEqual({ independence: 2, number: 3, complexity: 2 })
+    expect(store.current).toMatchObject({ independence: 2, number: 3, complexity: 2 })
   })
 })

@@ -1,98 +1,186 @@
-import { validAssessment, type Assessment, type Phase } from '../domain/assessment'
-import { classrooms, demoRecords, lessons, students } from '../fixtures/demo'
-
-export const STORAGE_KEY = 'stacker.demo.v1'
+import {
+  validAssessment,
+  completeFields,
+  numberLevel,
+  textFields,
+  limitFor,
+  dimensions,
+  type Assessment,
+} from '../domain/assessment'
+import {
+  initialCatalog,
+  recover,
+  validCatalog,
+  type Catalog,
+  type Selection,
+} from '../domain/catalog'
+import { demoRecords } from '../fixtures/demo'
+export type { Selection }
+export const STORAGE_KEY = 'stacker.data.v3'
+export const LEGACY_KEY = 'stacker.demo.v1'
+export const BACKUP_KEY = 'stacker.backup.pre-v3'
 export const NAVIGATION_KEY = 'stacker.navigation.v1'
 export const EDIT_LOCK = 'stacker.assessments.editor'
-export interface Selection {
-  classroomId: string
-  studentId: string
-  lessonId: string
-  phase: Phase
-}
-export interface Snapshot {
-  version: 1
+export interface Snapshot extends Catalog {
+  version: 3
   records: Record<string, Assessment>
   selection: Selection
 }
 export interface StoragePort {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
+  removeItem?(key: string): void
 }
-export const freshSnapshot = (): Snapshot => ({
-  version: 1,
-  records: demoRecords(),
-  selection: {
-    classroomId: '5a',
-    studentId: 'student-1',
-    lessonId: '5a-lesson-3',
-    phase: 'inClass',
-  },
-})
-
-export function validSelection(selection: Selection) {
-  return (
-    classrooms.some((item) => item.id === selection.classroomId) &&
-    students.some(
-      (item) => item.id === selection.studentId && item.classroomId === selection.classroomId,
-    ) &&
-    lessons.some(
-      (item) => item.id === selection.lessonId && item.classroomId === selection.classroomId,
-    ) &&
-    ['inClass', 'afterClass'].includes(selection.phase)
+const initial: Selection = {
+  classroomId: '5a',
+  studentId: 'student-1',
+  lessonId: '5a-lesson-3',
+  phase: 'inClass',
+  term: 1,
+  compare: false,
+}
+export function freshSnapshot(): Snapshot {
+  const records = demoRecords()
+  Object.assign(records['student-1:5a-lesson-3:inClass'] ?? {}, {
+    nextStep: 'I want to make my own sentences with some help.',
+    sentenceExample: 'Ringo o tabete mo ii desu ka?',
+    teacherNotes: 'Emily recalled the animal names with a picture prompt.',
+  })
+  Object.assign(records['student-1:5a-lesson-3:afterClass'] ?? {}, {
+    growth: 'I can now make more sentences about animals with some help.',
+    newNextStep: 'I want to make sentences independently.',
+    sentenceExample: 'Neko ga suki desu.',
+    teacherNotes: 'Used a sentence independently after practice.',
+  })
+  return { version: 3, ...initialCatalog(), records: normalize(records), selection: { ...initial } }
+}
+function normalize(records: Record<string, Assessment>) {
+  return Object.fromEntries(
+    Object.entries(records).map(([key, value]) => [key, completeFields(value)]),
   )
 }
-export function validSnapshot(value: unknown): value is Snapshot {
-  if (!value || typeof value !== 'object') return false
-  const data = value as Partial<Snapshot>
-  if (
-    data.version !== 1 ||
-    !data.records ||
-    typeof data.records !== 'object' ||
-    Array.isArray(data.records) ||
-    !data.selection
-  )
-    return false
-  const selection = data.selection
-  if (!validSelection(selection)) return false
-  return Object.entries(data.records).every(([key, assessment]) => {
-    const [studentId, lessonId, phase, extra] = key.split(':')
-    const student = students.find((item) => item.id === studentId)
+function validRecords(data: Catalog, records: Record<string, Assessment>, legacy = false) {
+  if (!records || typeof records !== 'object' || Array.isArray(records)) return false
+  const pupils = new Map(data.students.map((s) => [s.id, s.classroomId]))
+  const lessons = new Map(data.lessons.map((l) => [l.id, l.classroomId]))
+  return Object.entries(records).every(([key, v]) => {
+    const [student, lesson, phase, extra] = key.split(':')
+    if (
+      !student ||
+      !lesson ||
+      extra !== undefined ||
+      !pupils.has(student) ||
+      pupils.get(student) !== lessons.get(lesson) ||
+      (phase !== 'inClass' && phase !== 'afterClass') ||
+      !validAssessment(v)
+    )
+      return false
+    if (legacy) return true
     return (
-      extra === undefined &&
-      student &&
-      lessons.some(
-        (lesson) => lesson.id === lessonId && lesson.classroomId === student.classroomId,
-      ) &&
-      (phase === 'inClass' || phase === 'afterClass') &&
-      validAssessment(assessment)
+      v.rubricVersion === 1 &&
+      (v.updatedAt === null ||
+        (typeof v.updatedAt === 'string' && Number.isFinite(Date.parse(v.updatedAt)))) &&
+      (v.actualNumber === null ||
+        (typeof v.actualNumber === 'number' &&
+          v.number !== null &&
+          numberLevel(v.actualNumber) === v.number)) &&
+      textFields.every((f) => typeof v[f] === 'string' && v[f].length <= limitFor(f))
     )
   })
 }
+export function validSnapshot(value: unknown): value is Snapshot {
+  if (!value || typeof value !== 'object') return false
+  const data = value as Snapshot
+  if (
+    data.version !== 3 ||
+    !validCatalog(data) ||
+    !validRecords(data, data.records) ||
+    !data.selection
+  )
+    return false
+  const choice = recover(data, data.selection)
+  return (
+    choice.studentId === data.selection.studentId &&
+    choice.classroomId === data.selection.classroomId &&
+    choice.lessonId === data.selection.lessonId &&
+    choice.phase === data.selection.phase
+  )
+}
+export function migrate(raw: string): Snapshot {
+  const legacy = parseStoredJson(raw) as {
+    version: number
+    records: Record<string, Assessment>
+    selection?: Selection
+  }
+  const catalog = initialCatalog()
+  if (!legacy || ![1, 2].includes(legacy.version) || !validRecords(catalog, legacy.records, true))
+    throw Error('Unsupported or corrupt legacy data')
+  const selection = legacy.version === 1 ? legacy.selection : initial
+  if (!selection) throw Error('Missing legacy selection')
+  const data: Snapshot = {
+    ...catalog,
+    version: 3,
+    selection: recover(catalog, selection),
+    records: normalize(
+      Object.fromEntries(
+        Object.entries(legacy.records).map(([k, v]) => [
+          k,
+          { independence: v.independence, number: v.number, complexity: v.complexity },
+        ]),
+      ),
+    ),
+  }
+  if (
+    !validSnapshot(data) ||
+    Object.keys(data.records).length !== Object.keys(legacy.records).length ||
+    Object.entries(legacy.records).some(([k, v]) =>
+      dimensions.some((d) => data.records[k]?.[d] !== v[d]),
+    )
+  )
+    throw Error('Migration mismatch')
+  return data
+}
+function decode(raw: string) {
+  const data = parseStoredJson(raw) as Snapshot
+  if (!data || data.version !== 3 || !validCatalog(data) || !validRecords(data, data.records))
+    throw Error('Invalid or unsupported stored data')
+  data.selection = recover(data, initial)
+  return data
+}
 export function load(storage: StoragePort, navigation?: StoragePort): Snapshot {
   const raw = storage.getItem(STORAGE_KEY)
-  let value: unknown = raw === null ? freshSnapshot() : parseStoredJson(raw)
-  // Version 2 separates shared business data from tab-local navigation; v1 remains readable.
-  if (
-    value &&
-    typeof value === 'object' &&
-    'version' in value &&
-    value.version === 2 &&
-    'records' in value
-  ) {
-    value = { version: 1, records: value.records, selection: freshSnapshot().selection }
-  }
-  if (!validSnapshot(value))
-    throw new Error('Stored data is invalid or uses an unsupported version.')
+  const old = raw === null ? storage.getItem(LEGACY_KEY) : null
+  const data = raw !== null ? decode(raw) : old !== null ? migrate(old) : freshSnapshot()
   if (navigation) {
-    const saved = navigation.getItem(NAVIGATION_KEY)
-    if (saved !== null) {
-      const selection = JSON.parse(saved) as Selection
-      if (!selection || !validSelection(selection)) throw new Error('Invalid tab navigation.')
-      value.selection = selection
+    const nav = navigation.getItem(NAVIGATION_KEY)
+    if (nav !== null) {
+      const selection = JSON.parse(nav)
+      if (!selection || typeof selection !== 'object') throw Error('Invalid tab navigation')
+      data.selection = recover(data, selection)
     }
   }
-  return value
+  return data
+}
+// Only the lock holder may initialise or migrate. Older clients cannot overwrite the V3 key.
+export function initialize(storage: StoragePort) {
+  if (storage.getItem(STORAGE_KEY) !== null) return load(storage)
+  const raw = storage.getItem(LEGACY_KEY)
+  const data = raw === null ? freshSnapshot() : migrate(raw)
+  if (raw !== null) {
+    storage.setItem(BACKUP_KEY, raw)
+    if (storage.getItem(BACKUP_KEY) !== raw || storage.getItem(LEGACY_KEY) !== raw)
+      throw Error('Backup verification failed')
+  }
+  save(storage, data)
+  try {
+    const saved = load(storage)
+    if (JSON.stringify(payload(saved)) !== JSON.stringify(payload(data)))
+      throw Error('Verification failed')
+  } catch (error) {
+    storage.removeItem?.(STORAGE_KEY)
+    throw error
+  }
+  return data
 }
 function parseStoredJson(raw: string): unknown {
   const parsed: unknown = JSON.parse(raw)
@@ -112,8 +200,20 @@ function parseStoredJson(raw: string): unknown {
   }
   return parsed
 }
+
+function payload(data: Snapshot) {
+  return {
+    version: 3,
+    classrooms: data.classrooms,
+    students: data.students,
+    lessons: data.lessons,
+    records: normalize(data.records),
+  }
+}
 export function save(storage: StoragePort, snapshot: Snapshot) {
-  storage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, records: snapshot.records }))
+  const data = payload(snapshot)
+  if (!validCatalog(data) || !validRecords(data, data.records)) throw Error('Invalid data')
+  storage.setItem(STORAGE_KEY, JSON.stringify(data))
 }
 export function saveNavigation(storage: StoragePort, selection: Selection) {
   storage.setItem(NAVIGATION_KEY, JSON.stringify(selection))

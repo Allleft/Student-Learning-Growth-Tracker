@@ -9,9 +9,20 @@ import {
   type Level,
   type Phase,
 } from '../domain/assessment'
-import { classrooms, lessons, students } from '../fixtures/demo'
+import { activeLessons, recover, type Selection, type Pupil, type Course } from '../domain/catalog'
+import {
+  sameRecord,
+  numberLevel,
+  textFields,
+  limitFor,
+  type TextField,
+  type AssessmentView,
+} from '../domain/assessment'
 import {
   EDIT_LOCK,
+  initialize,
+  LEGACY_KEY,
+  BACKUP_KEY,
   STORAGE_KEY,
   freshSnapshot,
   load,
@@ -53,29 +64,66 @@ export const useTracker = defineStore('tracker', () => {
       'Stored data could not be opened. Your original data has been kept. Retry loading or reset the demo.'
   }
   const selection = computed(() => snapshot.value.selection)
-  const classroom = computed(() =>
-    classrooms.find((item) => item.id === selection.value.classroomId)!,
+  const catalog = computed(() => snapshot.value)
+  const classroom = computed(() => {
+    const item =
+      catalog.value.classrooms.find((c) => c.id === selection.value.classroomId) ??
+      catalog.value.classrooms[0]
+    if (!item) throw Error('Missing classroom')
+    return item
+  })
+  const roster = computed(() =>
+    catalog.value.students.filter((s) => !s.archivedAt && s.classroomId === classroom.value.id),
   )
-  const roster = computed(() => students.filter((item) => item.classroomId === classroom.value.id))
   function hasDuplicateName(name: string) {
-    return roster.value.filter((item) => item.name === name).length > 1
+    return roster.value.filter((s) => s.name === name).length > 1
   }
   const classLessons = computed(() =>
-    lessons.filter((item) => item.classroomId === classroom.value.id),
+    activeLessons(catalog.value, classroom.value.id, selection.value.term ?? 1),
   )
-  const student = computed(() =>
-    roster.value.find((item) => item.id === selection.value.studentId)!,
+  const student = computed(() => roster.value.find((s) => s.id === selection.value.studentId))
+  const lesson = computed(() => classLessons.value.find((l) => l.id === selection.value.lessonId))
+  const view = computed<AssessmentView>(() =>
+    selection.value.compare ? 'compare' : selection.value.phase,
   )
-  const lesson = computed(() =>
-    classLessons.value.find((item) => item.id === selection.value.lessonId)!,
+  const currentKey = computed(() =>
+    assessmentKey(selection.value.studentId, selection.value.lessonId, selection.value.phase),
   )
   function assessment(studentId: string, lessonId: string, phase: Phase) {
     return snapshot.value.records[assessmentKey(studentId, lessonId, phase)] ?? emptyAssessment()
   }
   const current = computed(() =>
-    assessment(student.value.id, lesson.value.id, selection.value.phase),
+    assessment(selection.value.studentId, selection.value.lessonId, selection.value.phase),
   )
+  const saving = ref(false)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let composing = false
+  function cancelTimer() {
+    clearTimeout(timer)
+    timer = undefined
+    saving.value = false
+  }
+  function flush() {
+    if (timer && !composing) persist()
+  }
+  function finishComposition(key: string) {
+    if (key !== currentKey.value || !composing) return
+    composing = false
+    saving.value = false
+    if (dirty.value) saveError.value = pendingMessage
+  }
   function persist() {
+    if (composing) return
+    cancelTimer()
+    if (
+      [...pending.values()].some((e) =>
+        textFields.some((field) => (e.value[field]?.length ?? 0) > limitFor(field)),
+      )
+    ) {
+      saveError.value =
+        'A text field exceeds its limit. Shorten it before saving. Your edits remain in this tab.'
+      return
+    }
     if (!hasEditLock.value || !refreshRecords() || conflicts.value.length > 0) return
     if (!dirty.value) return
     try {
@@ -96,19 +144,10 @@ export const useTracker = defineStore('tracker', () => {
         'This tab’s navigation could not be saved. Assessment edits are kept separately.'
     }
   }
-  function sameRecord(a: Assessment | undefined, b: Assessment | undefined) {
-    return (
-      a === b ||
-      (!!a &&
-        !!b &&
-        a.independence === b.independence &&
-        a.number === b.number &&
-        a.complexity === b.complexity)
-    )
-  }
   function refreshRecords(): boolean {
     try {
-      const latest = load(window.localStorage).records
+      const data = hasEditLock.value ? initialize(window.localStorage) : load(window.localStorage)
+      const latest = data.records
       const changed: string[] = []
       for (const [key, edit] of pending) {
         if (!sameRecord(latest[key], edit.baseline) && !sameRecord(latest[key], edit.value))
@@ -116,7 +155,8 @@ export const useTracker = defineStore('tracker', () => {
         // Overlay only pending keys; unrelated records always come from validated current storage.
         latest[key] = { ...edit.value }
       }
-      snapshot.value.records = latest
+      data.selection = recover(data, selection.value)
+      snapshot.value = data
       conflicts.value = changed
       readBlocked.value = false
       saveError.value = changed.length
@@ -128,7 +168,7 @@ export const useTracker = defineStore('tracker', () => {
     } catch {
       readBlocked.value = true
       saveError.value =
-        'Stored data could not be opened. Your original data and any unsaved edits have been kept. Retry loading or reset the demo.'
+        'Stored data could not be opened or upgraded. Your original data and unsaved edits have been kept. Check available space and retry loading.'
       return false
     }
   }
@@ -166,8 +206,8 @@ export const useTracker = defineStore('tracker', () => {
         const held = new Promise<void>((release) => {
           releaseLock = release
         })
-        refreshRecords()
         hasEditLock.value = true
+        refreshRecords()
         lockMessage.value = ''
         persistSelection()
         ready()
@@ -186,15 +226,22 @@ export const useTracker = defineStore('tracker', () => {
     return attempt.ready
   }
   function onStorage(event: StorageEvent) {
-    if ((event.key === STORAGE_KEY || event.key === null) && !hasEditLock.value) refreshRecords()
+    if (
+      (event.key === STORAGE_KEY || event.key === LEGACY_KEY || event.key === null) &&
+      !hasEditLock.value
+    )
+      refreshRecords()
   }
   function beforeUnload(event: BeforeUnloadEvent) {
+    flush()
     if (dirty.value) {
       event.preventDefault()
       event.returnValue = ''
     }
   }
   function releaseEditing() {
+    flush()
+    finishComposition(currentKey.value)
     pageActive = false
     epoch++
     releaseLock?.()
@@ -224,52 +271,141 @@ export const useTracker = defineStore('tracker', () => {
     persist()
     persistSelection()
   }
-  function changeRecord(key: string, value: Assessment) {
-    const baseline = pending.get(key)?.baseline ?? snapshot.value.records[key]
-    if (!pending.has(key))
-      pending.set(key, { baseline: baseline ? { ...baseline } : undefined, value })
-    else pending.get(key)!.value = value
+  function changeRecord(key: string, value: Assessment, delayed = false) {
+    if (
+      editBlocked.value ||
+      view.value === 'compare' ||
+      !student.value ||
+      !lesson.value ||
+      key !== currentKey.value
+    )
+      return
+    const previous = pending.get(key)
+    const original = snapshot.value.records[key]
+    value = { ...value, updatedAt: new Date().toISOString() }
+    if (previous) previous.value = value
+    else pending.set(key, { baseline: original ? { ...original } : undefined, value })
     snapshot.value.records[key] = value
     dirty.value = true
-    persist()
+    cancelTimer()
+    if (!delayed) {
+      persist()
+      return
+    }
+    saving.value = !saveError.value
+    // Every edit already belongs to its original key. The timer only flushes that ledger.
+    if (!composing) timer = setTimeout(persist, 400)
   }
-  function setLevel(dimension: Dimension, level: Level | null) {
-    if (editBlocked.value) return
-    const key = assessmentKey(student.value.id, lesson.value.id, selection.value.phase)
-    changeRecord(key, { ...current.value, [dimension]: level })
+  function setText(key: string, field: TextField, value: string, ime = false) {
+    if (key !== currentKey.value || editBlocked.value || view.value === 'compare') return
+    composing = ime
+    changeRecord(key, { ...current.value, [field]: value }, true)
   }
-  function clearPhase() {
-    if (editBlocked.value) return
-    changeRecord(
-      assessmentKey(student.value.id, lesson.value.id, selection.value.phase),
-      emptyAssessment(),
+  function setLevel(dimension: Dimension, level: Level | null, confirmed = false) {
+    if (
+      dimension === 'number' &&
+      current.value.actualNumber != null &&
+      numberLevel(current.value.actualNumber) !== level
+    ) {
+      if (!confirmed) return
+      changeRecord(currentKey.value, { ...current.value, number: level, actualNumber: null })
+      return
+    }
+    changeRecord(currentKey.value, { ...current.value, [dimension]: level })
+  }
+  function setActual(value: number | null, confirmed = false) {
+    const level = numberLevel(value)
+    if (
+      value !== null &&
+      (!level || (!confirmed && current.value.number !== null && level !== current.value.number))
     )
+      return
+    changeRecord(currentKey.value, {
+      ...current.value,
+      number: level ?? current.value.number,
+      actualNumber: value,
+    })
+  }
+  function clearPhase(entire = false) {
+    changeRecord(currentKey.value, {
+      ...(entire ? {} : current.value),
+      ...emptyAssessment(),
+      actualNumber: null,
+    })
+  }
+  function navigate(patch: Partial<Selection>) {
+    flush()
+    finishComposition(currentKey.value)
+    snapshot.value.selection = recover(snapshot.value, { ...selection.value, ...patch })
+    persistSelection()
   }
   function selectStudent(id: string) {
-    if (!roster.value.some((item) => item.id === id)) return
-    selection.value.studentId = id
-    persistSelection()
+    if (roster.value.some((s) => s.id === id)) navigate({ studentId: id })
   }
   function selectLesson(id: string) {
-    if (!classLessons.value.some((item) => item.id === id)) return
-    selection.value.lessonId = id
-    persistSelection()
+    if (classLessons.value.some((l) => l.id === id)) navigate({ lessonId: id })
   }
   function selectPhase(phase: Phase) {
-    selection.value.phase = phase
-    persistSelection()
+    navigate({ phase, compare: false })
   }
   function selectClass(id: string) {
-    const firstStudent = students.find((item) => item.classroomId === id)
-    const firstLesson = lessons.find((item) => item.classroomId === id)
-    if (!firstStudent || !firstLesson) return
-    snapshot.value.selection = {
-      classroomId: id,
-      studentId: firstStudent.id,
-      lessonId: firstLesson.id,
-      phase: selection.value.phase,
+    if (catalog.value.classrooms.some((c) => c.id === id))
+      navigate({ classroomId: id, studentId: '', lessonId: '' })
+  }
+  function selectTerm(term: number) {
+    navigate({ term, lessonId: '' })
+  }
+  function selectCompare() {
+    navigate({ compare: true })
+  }
+  function manage(item: Pupil | Course, creating = false) {
+    flush()
+    if (editBlocked.value || dirty.value) return 'Save pending changes before managing records.'
+    try {
+      const data = load(window.localStorage)
+      const pupil = 'firstName' in item
+      const list = pupil ? data.students : data.lessons
+      const found = list.find((x) => x.id === item.id)
+      if (creating ? !!found : !found || found.classroomId !== item.classroomId)
+        return 'This record has changed. Reopen the form.'
+      if (
+        !pupil &&
+        data.lessons.some(
+          (l) =>
+            l.id !== item.id &&
+            l.classroomId === item.classroomId &&
+            l.term === item.term &&
+            l.number === item.number,
+        )
+      )
+        return 'That lesson number is already used in this class and term, including archived lessons.'
+      if (found) Object.assign(found, item)
+      else if (pupil) data.students.push(item)
+      else data.lessons.push(item)
+      const choice = { ...selection.value }
+      if (!item.archivedAt) {
+        choice.classroomId = item.classroomId
+        if (pupil) choice.studentId = item.id
+        else {
+          choice.lessonId = item.id
+          choice.term = item.term
+        }
+        if (creating) {
+          choice.phase = 'inClass'
+          choice.compare = false
+        }
+      } else if (pupil && choice.studentId === item.id) {
+        const index = roster.value.findIndex((s) => s.id === item.id)
+        choice.studentId = roster.value[index + 1]?.id ?? roster.value[index - 1]?.id ?? ''
+      }
+      data.selection = recover(data, choice)
+      save(window.localStorage, data)
+      snapshot.value = data
+      persistSelection()
+      return ''
+    } catch {
+      return 'Could not save these changes. Check the fields and available storage, then try again.'
     }
-    persistSelection()
   }
   function completedLessons(studentId: string) {
     return classLessons.value.filter((item) =>
@@ -285,6 +421,8 @@ export const useTracker = defineStore('tracker', () => {
       const fresh = freshSnapshot()
       // Reset is explicitly confirmed in the UI. Discard pending edits only after a successful write.
       save(window.localStorage, fresh)
+      cancelTimer()
+      composing = false
       snapshot.value = fresh
       pending.clear()
       conflicts.value = []
@@ -292,12 +430,29 @@ export const useTracker = defineStore('tracker', () => {
       saveError.value = ''
       readBlocked.value = false
       persistSelection()
+      try {
+        window.localStorage.removeItem(LEGACY_KEY)
+        window.localStorage.removeItem(BACKUP_KEY)
+      } catch {
+        saveError.value = 'Demo reset succeeded, but older backups could not be removed.'
+      }
     } catch {
       saveError.value =
         'Demo could not be reset. Existing records and unsaved edits have been kept. Retry saving pending edits or try Reset demo again.'
     }
   }
   return {
+    catalog,
+    view,
+    currentKey,
+    finishComposition,
+    selectCompare,
+    selectTerm,
+    setText,
+    setActual,
+    flush,
+    manage,
+    saving,
     selection,
     classroom,
     roster,

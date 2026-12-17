@@ -10,7 +10,13 @@ import {
 } from '../domain/assessment'
 import StackLevelButton from './StackLevelButton.vue'
 
-const props = defineProps<{ dimension: Dimension; modelValue: Level | null; disabled?: boolean }>()
+const props = defineProps<{
+  dimension: Dimension
+  modelValue: Level | null
+  disabled?: boolean
+  readonly?: boolean
+  prefix?: string
+}>()
 const emit = defineEmits<{ 'update:modelValue': [level: Level | null] }>()
 const group = ref<HTMLElement>()
 function onKeydown(event: KeyboardEvent) {
@@ -38,6 +44,7 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <section
     class="assessment-stack"
+    :data-readonly="readonly || undefined"
     :class="{ 'has-selection': modelValue !== null }"
     :data-testid="`stack-${dimension}`"
     :data-state="modelValue === null ? 'empty' : 'selected'"
@@ -45,9 +52,9 @@ function onKeydown(event: KeyboardEvent) {
     <div
       ref="group"
       class="stack-tiers"
-      role="radiogroup"
-      :aria-labelledby="`title-${dimension}`"
-      @keydown="onKeydown"
+      :role="readonly ? 'group' : 'radiogroup'"
+      :aria-labelledby="`title-${prefix ?? ''}${dimension}`"
+      v-on="readonly ? {} : { keydown: onKeydown }"
     >
       <StackLevelButton
         v-for="level in levels"
@@ -57,12 +64,12 @@ function onKeydown(event: KeyboardEvent) {
         :lines="labelLines(dimension, level)"
         :selected="modelValue === level"
         :tabbable="level === (modelValue ?? 5)"
-        :disabled="disabled"
+        :disabled="disabled || readonly"
         @select="emit('update:modelValue', level)"
       />
     </div>
-    <h3 :id="`title-${dimension}`" class="stack-title">{{ titles[dimension] }}</h3>
-    <div class="stack-caption">
+    <h3 :id="`title-${prefix ?? ''}${dimension}`" class="stack-title">{{ titles[dimension] }}</h3>
+    <div v-if="!readonly" class="stack-caption">
       <span>{{ modelValue === null ? 'No level selected' : `Level ${modelValue} selected` }}</span>
       <button
         class="text-button"

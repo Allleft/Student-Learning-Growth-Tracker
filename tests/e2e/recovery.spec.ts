@@ -21,7 +21,7 @@ async function failWrites(page: Page, fail: boolean) {
     if (!probe.recoveryOriginal) {
       probe.recoveryOriginal = Storage.prototype.setItem
       Storage.prototype.setItem = function (key, data) {
-        if (key === 'stacker.demo.v1' && probe.recoveryFailure)
+        if (key === 'stacker.data.v3' && probe.recoveryFailure)
           throw new Error('Simulated quota failure')
         return probe.recoveryOriginal!.call(this, key, data)
       }
@@ -49,7 +49,7 @@ async function show(page: Page) {
   await expect(page.getByRole('button', { name: 'Reset demo data' })).toBeEnabled()
 }
 async function stored(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('stacker.demo.v1')!).records)
+  return page.evaluate(() => JSON.parse(localStorage.getItem('stacker.data.v3')!).records)
 }
 const errors = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page, context }) => {

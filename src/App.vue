@@ -8,14 +8,22 @@ import LessonNavigation from './components/LessonNavigation.vue'
 import AssessmentPanel from './components/AssessmentPanel.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import { useTracker } from './stores/tracker'
+import ManagerDialog from './components/ManagerDialog.vue'
 const tracker = useTracker()
+const manager = ref<{ action: string; id?: string }>()
+function openManager(action: string, id?: string) {
+  tracker.flush()
+  manager.value = { action, id }
+}
+
 onMounted(() => {
   void tracker.startEditing()
 })
 const sidebarOpen = ref(window.innerWidth >= 1100)
-const confirmation = ref<'reset' | 'clear' | null>(null)
+const confirmation = ref<'reset' | 'clear' | 'entire' | null>(null)
 let dialogTrigger: HTMLElement | null = null
-function ask(action: 'reset' | 'clear') {
+function ask(action: 'reset' | 'clear' | 'entire') {
+  tracker.flush()
   dialogTrigger = document.activeElement as HTMLElement
   confirmation.value = action
 }
@@ -28,7 +36,7 @@ async function closeDialog() {
 }
 function confirm() {
   if (confirmation.value === 'reset') tracker.reset()
-  else tracker.clearPhase()
+  else tracker.clearPhase(confirmation.value === 'entire')
   void closeDialog()
 }
 function onStudentSelected() {
@@ -52,7 +60,7 @@ function onStudentSelected() {
       aria-label="Close student list"
       @click="sidebarOpen = false"
     ></button>
-    <StudentSidebar v-if="sidebarOpen" @select="onStudentSelected" />
+    <StudentSidebar v-if="sidebarOpen" @manage="openManager" @select="onStudentSelected" />
     <main id="workspace" tabindex="-1">
       <div class="workspace-content">
         <div
@@ -82,8 +90,24 @@ function onStudentSelected() {
           </button>
         </div>
         <StudentProfileHeader />
-        <LessonNavigation />
-        <AssessmentPanel @clear="ask('clear')" />
+        <div v-if="!tracker.student" class="empty-panel">
+          <h2>No students yet.</h2>
+          <button
+            class="primary-button"
+            :disabled="tracker.editBlocked"
+            @click="openManager('addStudent')"
+          >
+            Add student</button
+          ><button class="text-button" @click="openManager('archivedStudent')">
+            Archived students
+          </button>
+        </div>
+        <LessonNavigation @manage="openManager" />
+        <AssessmentPanel
+          v-if="tracker.student && tracker.lesson"
+          @entire="ask('entire')"
+          @clear="ask('clear')"
+        />
         <footer class="workspace-footer">
           <span>STACKER <span class="middot">/</span> STUDENT LEARNING GROWTH</span
           ><span>Small steps. Meaningful growth.</span>
@@ -91,15 +115,37 @@ function onStudentSelected() {
       </div>
     </main>
   </div>
+  <ManagerDialog v-if="manager" v-bind="manager" @close="manager = undefined" />
   <ConfirmDialog
     v-if="confirmation"
-    :title="confirmation === 'reset' ? 'Reset demo data?' : 'Clear this phase?'"
+    :title="
+      confirmation === 'reset'
+        ? 'Reset demo data?'
+        : confirmation === 'entire'
+          ? 'Clear entire assessment?'
+          : 'Clear stack selections?'
+    "
     :message="
       confirmation === 'reset'
         ? 'This removes all edits on this device and restores the fictional demo students and assessments.'
-        : `Clear all three selections for ${tracker.student.name}, Lesson ${tracker.lesson.number}, ${tracker.selection.phase === 'inClass' ? 'In Class' : 'After Class'}? The other phase will be kept.`
+        : (confirmation === 'entire'
+            ? 'Remove all three levels, the exact count, reflections, example and teacher notes'
+            : 'Remove all three levels and the exact count, keeping reflections, example and teacher notes') +
+          ' for ' +
+          tracker.student?.name +
+          ', Lesson ' +
+          tracker.lesson?.number +
+          ', ' +
+          (tracker.selection.phase === 'inClass' ? 'In Class' : 'After Class') +
+          '? The other phase will be kept.'
     "
-    :confirm-label="confirmation === 'reset' ? 'Reset demo' : 'Clear phase'"
+    :confirm-label="
+      confirmation === 'reset'
+        ? 'Reset demo'
+        : confirmation === 'entire'
+          ? 'Clear entire assessment'
+          : 'Clear stack selections'
+    "
     @cancel="closeDialog"
     @confirm="confirm"
   />

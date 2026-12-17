@@ -4,7 +4,7 @@ import { useTracker } from '../stores/tracker'
 const tracker = useTracker()
 </script>
 <template>
-  <section class="student-profile" aria-label="Selected student">
+  <section v-if="tracker.student" class="student-profile" aria-label="Selected student">
     <span class="avatar profile-avatar">{{ initials(tracker.student.name) }}</span>
     <div>
       <p class="eyebrow">STUDENT LEARNING RECORD</p>
@@ -23,7 +23,7 @@ const tracker = useTracker()
         {{ tracker.classLessons.length }} lessons complete</span
       ><progress
         :value="tracker.completedLessons(tracker.student.id)"
-        :max="tracker.classLessons.length"
+        :max="tracker.classLessons.length || 1"
         aria-label="Completed lessons"
       ></progress>
     </div>
