@@ -2,6 +2,10 @@
 
 A local, teacher-facing demo for recording student reflections across **Independence**, **Number**, and **Complexity**. The three interactive Stacks preserve the paper rubric's five levels, pastel colors, labels, bottom headings, and top-to-bottom order.
 
+**M4 adds individual Progress and class Analytics.** Choose **Explore sample data** to try two terms of fictional history without changing your normal records. Open Students → Progress for latest levels, a chart or table, matched changes and a timeline. Open Analytics to inspect the lesson distribution and its contributing students. All summaries use saved records.
+
+[English walkthrough](docs/DEMO_GUIDE_EN.md) · [中文演示](docs/DEMO_GUIDE_ZH.md) · [Teacher trial](docs/TEACHER_USABILITY_CHECKLIST.md) · [Measures](docs/M4_ANALYTICS_SPECIFICATION.md) · [Verification and reports](docs/M4_COMPLETION_REPORT.md)
+
 **M3 adds a Lessons workspace, Quick Entry and attendance.** Students remains the default for individual records. Open Lessons for a class overview and choose Quick Entry. Try 2, 3, 2, Enter. The first three keys select the rubric and Enter checks the saved assessment before advancing. Choose Skip for partial work. Marking an in-class absence keeps existing work and allows a later makeup.
 
 See the [implementation](docs/M3_IMPLEMENTATION.md), [Quick Entry guide](docs/M3_QUICK_ENTRY.md), [attendance rules](docs/M3_ATTENDANCE.md), [schema](docs/M3_DATA_MODEL.md), [migration](docs/M3_MIGRATION.md), [integrity review](docs/M3_DATA_INTEGRITY_REVIEW.md), [UI review](docs/M3_UI_REVIEW.md), [tests](docs/M3_TEST_REPORT.md), [performance](docs/M3_PERFORMANCE.md) and [completion report](docs/M3_COMPLETION_REPORT.md). The [M2 implementation](docs/M2_IMPLEMENTATION.md) describes the individual workspace.
@@ -35,6 +39,8 @@ The student list supports case-insensitive search and can be collapsed for iPad.
 
 ## Demo data and storage
 
+The following describes the normal starter dataset. The extended sample has 16 lessons per class and separate local and session keys prefixed with `sample.`. Check the sample banner before using Reset. A reset affects the current dataset.
+
 - Two fictional classes: 5A with 30 students and 5B with 10; six lessons per class.
 - Partial, completed, and empty records. Both phases must be complete for a lesson to count as complete.
 - Null means unrecorded; levels are not converted into grades, averages, or rankings.
@@ -61,7 +67,7 @@ npm run preview
 
 Playwright starts the development server automatically and saves generated screenshots to the ignored `.local/screenshots/` directory. Build output goes to `dist/`.
 
-On Windows, run `node scripts/verify-m3.mjs` from a clean install for the automated suite, production build and separate history probes. With the development server running on 8157, run `node scripts/measure-m3.mjs` for isolated performance samples. Screenshots and JSON results go under `.local/m3/`. Older reports document their historical milestones.
+On Windows, run `node scripts/verify-m3.mjs` from a clean install for the automated suite, production build and separate history probes. Run `py -X utf8 scripts/check-m4.py` after the unit tests to independently check the generated fixtures. With the development server running on 8157, run `node scripts/measure-m4.mjs` for isolated performance samples. Run `npm run preview -- --port 8158` after building and `node scripts/preview-m4.mjs` in a second terminal for production checks. M4 screenshots and metrics go under `.local/m4/`. The full suite logs remain under `.local/m3/verification/`. Older reports document their historical milestones.
 
 ## Architecture
 
@@ -76,6 +82,6 @@ See [M1 implementation](docs/M1_IMPLEMENTATION.md), [M1 test report](docs/M1_TES
 
 ## Privacy and scope
 
-Only fictional students are included. The supplied paper screenshot is a visual reference and is **not copied into this repository**. Reference material, local evidence, credentials, browser output, dependencies, and build output are ignored by Git. No analytics, external runtime services, or external fonts are used.
+Only fictional students are included. The supplied paper screenshot is a visual reference and is **not copied into this repository**. Reference material, local evidence, credentials, browser output, dependencies, and build output are ignored by Git. No telemetry, external runtime services, or external fonts are used.
 
-M3 is reviewed on `feature/m3-quick-entry` against `main`. Future work requires independent approval.
+M4 is reviewed on `feature/m4-analytics` against `main`. Future work requires independent approval.

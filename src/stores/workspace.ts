@@ -22,7 +22,8 @@ interface Batch {
   current: string | null
   scope: string
 }
-const key = 'stacker.workspace.v1'
+import { scoped } from '../repositories/dataset'
+const key = scoped('stacker.workspace.v1')
 function restore() {
   try {
     return JSON.parse(sessionStorage.getItem(key) ?? 'null') as {
