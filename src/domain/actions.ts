@@ -6,9 +6,17 @@ export type Request =
   | { type: 'level'; level: Level | null }
   | { type: 'count'; count: number }
   | { type: 'discard'; target: string }
+  | { type: 'attendance'; studentId: string }
+  | { type: 'cancelAttendance' }
 
 export function actionCopy(action: Request, description: string, current: Assessment) {
   switch (action.type) {
+    case 'cancelAttendance':
+      return {
+        title: 'Discard attendance change?',
+        message: 'Keep the saved attendance and discard this unsaved action?',
+        confirmLabel: 'Discard change',
+      }
     case 'reset':
       return {
         title: 'Reset demo data?',

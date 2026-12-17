@@ -21,7 +21,7 @@ async function failWrites(page: Page, fail: boolean) {
     if (!probe.recoveryOriginal) {
       probe.recoveryOriginal = Storage.prototype.setItem
       Storage.prototype.setItem = function (key, data) {
-        if (key === 'stacker.data.v3' && probe.recoveryFailure)
+        if (key === 'stacker.data.v4' && probe.recoveryFailure)
           throw new Error('Simulated quota failure')
         return probe.recoveryOriginal!.call(this, key, data)
       }
@@ -49,7 +49,7 @@ async function show(page: Page) {
   await expect(page.getByRole('button', { name: 'Reset demo data' })).toBeEnabled()
 }
 async function stored(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('stacker.data.v3')!).records)
+  return page.evaluate(() => JSON.parse(localStorage.getItem('stacker.data.v4')!).records)
 }
 const errors = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page, context }) => {
@@ -216,13 +216,13 @@ for (const scenario of ['student', 'lesson', 'record', 'reset', 'actual', 'level
       await b.locator('#teacherNotes').fill('Newer text')
       await b.locator('#teacherNotes').blur()
     }
-    const saved = await b.evaluate(() => localStorage.getItem('stacker.data.v3'))
+    const saved = await b.evaluate(() => localStorage.getItem('stacker.data.v4'))
     await b.close()
     await show(page)
     await expect(dialog).toHaveCount(0)
     await old.evaluate((el) => (el as HTMLButtonElement).click())
     await expect(page.getByRole('alert')).toContainText('expired')
-    expect(await page.evaluate(() => localStorage.getItem('stacker.data.v3'))).toBe(saved)
+    expect(await page.evaluate(() => localStorage.getItem('stacker.data.v4'))).toBe(saved)
     if (scenario === 'student') {
       await expect(page.locator('h1')).toHaveText('Jack Wilson')
       expect((await stored(page))['student-2:5a-lesson-3:inClass']).toMatchObject({
@@ -280,7 +280,7 @@ for (const scenario of [
       }
       await click(b, 'Save changes')
     }
-    const saved = await b.evaluate(() => localStorage.getItem('stacker.data.v3'))
+    const saved = await b.evaluate(() => localStorage.getItem('stacker.data.v4'))
     await b.close()
     await show(page)
     await expect(page.locator('dialog .primary-button')).toBeDisabled()
@@ -292,7 +292,7 @@ for (const scenario of [
         .evaluate((form) => (form as HTMLFormElement).requestSubmit())
     }
     await page.locator('dialog .primary-button').evaluate((el) => (el as HTMLButtonElement).click())
-    expect(await page.evaluate(() => localStorage.getItem('stacker.data.v3'))).toBe(saved)
+    expect(await page.evaluate(() => localStorage.getItem('stacker.data.v4'))).toBe(saved)
     await page.screenshot({ path: r1 + '/screenshots/form-' + scenario + '.png' })
     await click(page, 'Cancel')
     if (scenario === 'rename') await expect(page.locator('h1')).toHaveText('Newest Chen')

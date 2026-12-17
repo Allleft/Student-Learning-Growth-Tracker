@@ -81,7 +81,7 @@ describe('M2 migration', () => {
       expect(initialize(localStorage).records).toEqual(data.records)
       expect(localStorage.getItem(STORAGE_KEY)).toBe(stored)
       evidence('fictional_v' + version + '_input', JSON.parse(raw))
-      evidence('migrated_v3_from_v' + version, JSON.parse(stored))
+      evidence('migrated_v4_from_v' + version, JSON.parse(stored))
       evidence('comparison_v' + version, {
         before: Object.keys(records).length,
         after: Object.keys(data.records).length,
@@ -121,7 +121,7 @@ describe('M2 migration', () => {
     expect(memory.get(LEGACY_KEY)).toBe(old(2))
     expect(memory.has(STORAGE_KEY)).toBe(false)
   })
-  it('rejects contradictory counts, unknown IDs and invalid V3 field types', () => {
+  it('rejects contradictory counts, unknown IDs and invalid V4 field types', () => {
     const data = migrate(old(2))
     const record = Object.values(data.records)[0]!
     record.actualNumber = 51

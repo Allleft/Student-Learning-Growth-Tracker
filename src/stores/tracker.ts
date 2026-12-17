@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { shallowReactive, toRaw, computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import {
   assessmentKey,
@@ -20,6 +20,7 @@ import {
 } from '../domain/assessment'
 import {
   EDIT_LOCK,
+  V3_KEY,
   initialize,
   LEGACY_KEY,
   BACKUP_KEY,
@@ -39,6 +40,7 @@ import {
   type Management,
   type Request,
 } from '../domain/actions'
+import { attendanceKey, type Absence } from '../domain/overview'
 export const useTracker = defineStore('tracker', () => {
   const snapshot = ref(freshSnapshot())
   const saveError = ref('')
@@ -46,10 +48,15 @@ export const useTracker = defineStore('tracker', () => {
   const readBlocked = ref(false)
   const hasEditLock = ref(false)
   const lockMessage = ref('Checking whether another tab is editing…')
-  const dirty = ref(false)
+
   const conflicts = ref<string[]>([])
   type Draft = { value: Assessment; label: string }
-  const pending = new Map<string, Draft & { baseline: Assessment | undefined }>()
+  const pending = shallowReactive(new Map<string, Draft & { baseline: Assessment | undefined }>())
+  const attendanceDraft = shallowRef<ReturnType<typeof attendanceContext>>()
+  const attendanceSaved = ref('')
+  const dirty = computed(() => pending.size > 0 || !!attendanceDraft.value)
+  const resetRevision = ref(0)
+  const hasPending = (key: string) => pending.has(key)
   const unavailable = ref<(Draft & { key: string })[]>([])
   const orphanMessage =
     'Some drafts belong to archived or missing records. Copy them below, restore the original record or discard the draft.'
@@ -77,9 +84,81 @@ export const useTracker = defineStore('tracker', () => {
   }
   function resetBaseline() {
     return JSON.stringify([
-      ...[STORAGE_KEY, LEGACY_KEY, BACKUP_KEY].map((k) => window.localStorage.getItem(k)),
+      ...[STORAGE_KEY, V3_KEY, LEGACY_KEY, BACKUP_KEY].map((k) => window.localStorage.getItem(k)),
       [...pending],
+      attendanceDraft.value,
     ])
+  }
+  function attendanceContext(id: string) {
+    const owner = roster.value.find((s) => s.id === id)
+    const course = lesson.value
+    if (!owner || !course || view.value !== 'inClass') return
+    const key = attendanceKey(id, course.id)
+    const before = snapshot.value.attendance[key]
+    const copy = (r?: Assessment) => r && { ...r }
+    const desired: Absence | undefined = before
+      ? undefined
+      : {
+          studentId: id,
+          lessonId: course.id,
+          status: 'absent',
+          updatedAt: new Date().toISOString(),
+        }
+    return {
+      key,
+      owner: { ...owner },
+      course: { ...course },
+      before: before && { ...before },
+      desired,
+      inClass: copy(snapshot.value.records[key + ':inClass']),
+      afterClass: copy(snapshot.value.records[key + ':afterClass']),
+    }
+  }
+  function commitAttendance(
+    draft: NonNullable<ReturnType<typeof attendanceContext>>,
+    retrying = false,
+  ) {
+    if (
+      !hasEditLock.value ||
+      !pageActive ||
+      disposed ||
+      editBlocked.value ||
+      pending.size > unavailable.value.length
+    )
+      return false
+    const { key, owner, course, before, desired } = draft
+    const data = load(window.localStorage)
+    const stored = data.attendance[key]
+    if (
+      !sameEntry(
+        owner,
+        data.students.find((s) => s.id === owner.id),
+      ) ||
+      !sameEntry(
+        course,
+        data.lessons.find((l) => l.id === course.id),
+      ) ||
+      !sameRecord(draft.inClass, data.records[key + ':inClass']) ||
+      !sameRecord(draft.afterClass, data.records[key + ':afterClass']) ||
+      (stored?.updatedAt !== before?.updatedAt &&
+        !(retrying && stored?.updatedAt === desired?.updatedAt))
+    )
+      return false
+    data.selection = recover(data, selection.value)
+    if (desired) data.attendance[key] = desired
+    else delete data.attendance[key]
+    try {
+      save(window.localStorage, data)
+    } catch {
+      attendanceDraft.value = draft
+      saveError.value = 'Attendance was not saved. Retry before moving on.'
+      return true
+    }
+    attendanceDraft.value = undefined
+    snapshot.value = data
+    saveError.value = pending.size ? orphanMessage : ''
+    if (!retrying && desired) attendanceSaved.value = key + ':' + desired.updatedAt
+    return true
   }
   function beginAction(request: Request) {
     flush()
@@ -102,6 +181,19 @@ export const useTracker = defineStore('tracker', () => {
           course?.number +
           ', ' +
           (phase === 'inClass' ? 'In Class' : 'After Class')
+    const attendance =
+      action.type === 'attendance' ? attendanceContext(action.studentId) : undefined
+    if (
+      action.type === 'attendance' &&
+      (!attendance ||
+        attendanceDraft.value ||
+        countDraft.value ||
+        composing ||
+        pending.size > unavailable.value.length)
+    ) {
+      notice.value = 'Resolve unsaved input before changing attendance.'
+      return
+    }
     let resetState = ''
     if (!hasEditLock.value) return
     if (action.type === 'reset') {
@@ -113,12 +205,33 @@ export const useTracker = defineStore('tracker', () => {
       }
     } else if (
       action.type !== 'discard' &&
+      action.type !== 'cancelAttendance' &&
       (editBlocked.value || !course || !pupil || view.value === 'compare')
     )
       return
     pendingType = action.type
     const id = ++nextId
-    confirmation.value = Object.freeze({ id, ...actionCopy(action, description, current.value) })
+    confirmation.value = Object.freeze({
+      id,
+      ...(attendance
+        ? {
+            title: attendance.before ? 'Remove absence?' : 'Mark absent?',
+            message:
+              attendance.owner.name +
+              ' · Lesson ' +
+              attendance.course.number +
+              ' — ' +
+              attendance.course.topic +
+              '. ' +
+              (attendance.before
+                ? 'Remove the in-class absence and show the original assessment status?'
+                : attendance.inClass || attendance.afterClass
+                  ? 'This student already has assessment records. Marking them absent will keep their existing work.'
+                  : 'Mark this student absent in class? After Class will remain available.'),
+            confirmLabel: attendance.before ? 'Remove absence' : 'Mark absent',
+          }
+        : actionCopy(action, description, current.value)),
+    })
     // The modal receives only a one-use ID. Its original target and baseline stay in this closure.
     execute = () => {
       if (!hasEditLock.value || session !== generation.value || !pageActive || disposed)
@@ -128,6 +241,19 @@ export const useTracker = defineStore('tracker', () => {
         reset()
         return true
       }
+      if (action.type === 'cancelAttendance') {
+        attendanceDraft.value = undefined
+        refreshRecords()
+        return true
+      }
+      if (attendance)
+        return (
+          selection.value.lessonId === lessonId &&
+          currentKey.value === key &&
+          view.value === 'inClass' &&
+          !attendanceDraft.value &&
+          commitAttendance(attendance)
+        )
       const data = load(window.localStorage)
       if (action.type === 'discard') {
         if (
@@ -136,7 +262,7 @@ export const useTracker = defineStore('tracker', () => {
         )
           return false
         pending.delete(action.target)
-        dirty.value = pending.size > 0
+
         refreshRecords()
         return true
       }
@@ -291,10 +417,10 @@ export const useTracker = defineStore('tracker', () => {
     }
 
     try {
-      save(window.localStorage, snapshot.value)
+      save(window.localStorage, toRaw(snapshot.value))
       for (const [key] of writable) pending.delete(key)
-      dirty.value = pending.size > 0
-      saveError.value = dirty.value ? orphanMessage : ''
+
+      saveError.value = attendanceDraft.value ? pendingMessage : dirty.value ? orphanMessage : ''
     } catch {
       saveError.value = pendingMessage
     }
@@ -400,7 +526,10 @@ export const useTracker = defineStore('tracker', () => {
   }
   function onStorage(event: StorageEvent) {
     if (
-      (event.key === STORAGE_KEY || event.key === LEGACY_KEY || event.key === null) &&
+      (event.key === STORAGE_KEY ||
+        event.key === V3_KEY ||
+        event.key === LEGACY_KEY ||
+        event.key === null) &&
       !hasEditLock.value
     )
       refreshRecords()
@@ -444,7 +573,60 @@ export const useTracker = defineStore('tracker', () => {
   function retry() {
     if (!hasEditLock.value) return
     persist()
+    if (attendanceDraft.value) {
+      try {
+        if (!commitAttendance(attendanceDraft.value, true))
+          saveError.value =
+            'Attendance or related records changed. Discard this pending action and review the latest record.'
+      } catch {
+        saveError.value = 'Could not verify attendance. Retry loading.'
+      }
+    }
     persistSelection()
+  }
+  function verifyEntry(key: string, session: number) {
+    if (
+      composing ||
+      countDraft.value ||
+      confirmation.value ||
+      editBlocked.value ||
+      session !== generation.value ||
+      !pageActive ||
+      key !== currentKey.value
+    )
+      return false
+    flush()
+    if (pending.has(key) || attendanceDraft.value || editBlocked.value || key !== currentKey.value)
+      return false
+    const currentRecord = snapshot.value.records[key]
+    const pupil = student.value
+    const course = lesson.value
+    const absent =
+      snapshot.value.attendance[attendanceKey(selection.value.studentId, selection.value.lessonId)]
+    try {
+      const data = load(window.localStorage)
+      if (
+        activeTarget(data, key) &&
+        sameEntry(
+          pupil,
+          data.students.find((s) => s.id === pupil?.id),
+        ) &&
+        sameEntry(
+          course,
+          data.lessons.find((l) => l.id === course?.id),
+        ) &&
+        sameRecord(currentRecord, data.records[key]) &&
+        absent?.updatedAt ===
+          data.attendance[attendanceKey(selection.value.studentId, selection.value.lessonId)]
+            ?.updatedAt
+      )
+        return true
+    } catch {
+      /* Normal recovery presents a read error. */
+    }
+    refreshRecords()
+    notice.value = staleAction
+    return false
   }
   function changeRecord(key: string, value: Assessment, delayed = false) {
     if (
@@ -473,7 +655,7 @@ export const useTracker = defineStore('tracker', () => {
           (selection.value.phase === 'inClass' ? 'In Class' : 'After Class'),
       })
     snapshot.value.records[key] = value
-    dirty.value = true
+
     cancelTimer()
     if (!delayed) {
       persist()
@@ -617,8 +799,10 @@ export const useTracker = defineStore('tracker', () => {
       unavailable.value = []
       snapshot.value = fresh
       pending.clear()
+      resetRevision.value++
+      attendanceDraft.value = undefined
       conflicts.value = []
-      dirty.value = false
+
       saveError.value = ''
       readBlocked.value = false
       persistSelection()
@@ -635,6 +819,11 @@ export const useTracker = defineStore('tracker', () => {
   }
   return {
     catalog,
+    verifyEntry,
+    attendanceDraft,
+    attendanceSaved,
+    resetRevision,
+    hasPending,
     view,
     currentKey,
     finishComposition,

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 const dir = '.local/m2'
-const key = 'stacker.data.v3'
+const key = 'stacker.data.v4'
 const emily = 'student-1:5a-lesson-3:inClass'
 const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const click = (p: Page, name: string) => btn(p, name).click()
@@ -438,14 +438,14 @@ test('V2 upgrade occurs under the editing lock and invalid navigation recovers',
     teacherNotes: '',
     complexity: 4,
   })
-  expect(await p.evaluate(() => localStorage.getItem('stacker.backup.pre-v3'))).toBe(raw)
+  expect(await p.evaluate(() => localStorage.getItem('stacker.backup.pre-v4'))).toBe(raw)
   await expect(q.locator('#teacherNotes')).toHaveValue('')
   await q.close()
   await click(p, 'Reset demo data')
   await click(p, 'Reset demo')
   expect(
     await p.evaluate(() => [
-      localStorage.getItem('stacker.backup.pre-v3'),
+      localStorage.getItem('stacker.backup.pre-v4'),
       localStorage.getItem('stacker.demo.v1'),
     ]),
   ).toEqual([null, null])
