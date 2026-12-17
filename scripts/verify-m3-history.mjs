@@ -49,6 +49,7 @@ for (const type of ['pageshow', 'pagehide']) addEventListener(type, event => {
 });`
 const stateExpression = `({
   position:document.querySelector('.entry-focus')?.getAttribute('data-testid'),
+  latest:document.querySelector('[data-latest="independence"] b')?.textContent,
   dialog:document.querySelector('dialog[open]')?.innerText??null,
   disabled:document.querySelector('dialog .primary-button')?.disabled,
   name:document.querySelector('h1')?.textContent,
@@ -110,21 +111,28 @@ async function run(browser, mode, scenario) {
       await page.locator('#actual').fill('12')
       await click(page, 'Apply count')
     }
-    await click(page, 'Lessons')
-    await click(page, 'Quick Entry')
+    const progress = scenario === 'progress'
+    if (progress) {
+      await click(page, 'Progress')
+      await page.locator('.trend-chart svg').waitFor()
+    } else {
+      await click(page, 'Lessons')
+      await click(page, 'Quick Entry')
+    }
     if (scenario === 'attendance') await click(page, 'Mark absent')
     if (scenario === 'number') {
       await page.keyboard.type('22')
       await page.locator('dialog .primary-button').waitFor()
     }
     const before = await evaluate(stateExpression)
-    assert.equal(!!before.dialog, scenario !== 'save')
+    assert.equal(!!before.dialog, !progress && scenario !== 'save')
     await cdp.send('Page.navigate', { url: origin + '/away.html' })
     await wait(`!!document.getElementById('away')`)
     const other = await context.newPage()
     await other.goto(origin)
     await other.locator('#teacherNotes').fill('Saved elsewhere')
     await other.locator('#teacherNotes').blur()
+    if (progress) await other.getByTestId('stack-independence').locator('[data-level="5"]').click()
     const expected = await other.evaluate(() => localStorage.getItem('stacker.data.v4'))
     await other.close()
     const history = await cdp.send('Page.getNavigationHistory')
@@ -132,7 +140,7 @@ async function run(browser, mode, scenario) {
       entryId: history.entries[history.currentIndex - 1].id,
     })
     await wait(
-      `location.pathname === '/' && document.querySelector('.reset-button')?.disabled === false && !!document.querySelector('.identity')`,
+      `location.pathname === '/' && document.querySelector('.reset-button')?.disabled === false && !!document.querySelector('${progress ? 'h1' : '.identity'}')`,
     )
     const restored = await evaluate(stateExpression)
     const shown = restored.events
@@ -152,8 +160,13 @@ async function run(browser, mode, scenario) {
         assert.equal(restored.stored.actualNumber, 12)
         assert.equal(restored.stored.number, 3)
       }
-      assert.equal(restored.enabled, false)
-      await evaluate("document.querySelector('.quick-actions .primary-button').click()")
+      if (progress) {
+        assert.match(before.latest, /Level 2/)
+        assert.match(restored.latest, /Level 5/)
+      } else {
+        assert.equal(restored.enabled, false)
+        await evaluate("document.querySelector('.quick-actions .primary-button').click()")
+      }
     }
     const attempted = await evaluate(stateExpression)
     const unchanged = (await evaluate("localStorage.getItem('stacker.data.v4')")) === expected
@@ -187,7 +200,7 @@ try {
       ...(mode === 'enabled' ? { ignoreDefaultArgs: ['--disable-back-forward-cache'] } : {}),
     })
     try {
-      for (const scenario of ['save', 'attendance', 'number']) {
+      for (const scenario of ['save', 'attendance', 'number', 'progress']) {
         for (let attempt = 0; attempt < 3; attempt++) {
           if (
             results.some(
