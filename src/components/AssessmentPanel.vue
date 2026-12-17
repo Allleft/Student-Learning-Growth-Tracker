@@ -58,7 +58,11 @@ const count = computed(
           <Columns2 :size="16" />Compare
         </button>
       </div>
-      <CompletionBadge v-if="tracker.view !== 'compare'" :status="completion(tracker.current)" />
+      <small
+        v-if="tracker.catalog.attendance[tracker.student.id + ':' + tracker.lesson.id]"
+        class="absence-note"
+        >Absent in class</small
+      ><CompletionBadge v-if="tracker.view !== 'compare'" :status="completion(tracker.current)" />
     </div>
     <ComparePanel v-if="tracker.view === 'compare'" />
     <template v-else
