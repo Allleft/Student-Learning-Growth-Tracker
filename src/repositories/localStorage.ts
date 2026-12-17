@@ -30,6 +30,7 @@ export interface Snapshot extends Catalog {
   selection: Selection
 }
 export interface StoragePort {
+  initial?: () => Snapshot
   getItem(key: string): string | null
   setItem(key: string, value: string): void
   removeItem?(key: string): void
@@ -182,7 +183,12 @@ function decode(raw: string) {
 export function load(storage: StoragePort, navigation?: StoragePort): Snapshot {
   const raw = storage.getItem(STORAGE_KEY)
   const old = raw === null ? (storage.getItem(V3_KEY) ?? storage.getItem(LEGACY_KEY)) : null
-  const data = raw !== null ? decode(raw) : old !== null ? migrate(old) : freshSnapshot()
+  const data =
+    raw !== null
+      ? decode(raw)
+      : old !== null
+        ? migrate(old)
+        : (storage.initial?.() ?? freshSnapshot())
   if (navigation) {
     const nav = navigation.getItem(NAVIGATION_KEY)
     if (nav !== null) {
@@ -199,7 +205,7 @@ export function initialize(storage: StoragePort) {
   const v3 = storage.getItem(V3_KEY)
   const sourceKey = v3 === null ? LEGACY_KEY : V3_KEY
   const raw = v3 ?? storage.getItem(sourceKey)
-  const data = raw === null ? freshSnapshot() : migrate(raw)
+  const data = raw === null ? (storage.initial?.() ?? freshSnapshot()) : migrate(raw)
   if (raw !== null) {
     const backup = storage.getItem(BACKUP_KEY)
     if (backup !== null && backup !== raw) throw Error('Different backup already exists')

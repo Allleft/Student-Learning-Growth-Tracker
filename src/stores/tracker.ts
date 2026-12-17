@@ -25,7 +25,7 @@ import {
   LEGACY_KEY,
   BACKUP_KEY,
   STORAGE_KEY,
-  freshSnapshot,
+  type Snapshot,
   load,
   save,
   saveNavigation,
@@ -41,8 +41,9 @@ import {
   type Request,
 } from '../domain/actions'
 import { attendanceKey, type Absence } from '../domain/overview'
+import { business, navigation, initialData, scoped } from '../repositories/dataset'
 export const useTracker = defineStore('tracker', () => {
-  const snapshot = ref(freshSnapshot())
+  const snapshot = ref(initialData())
   const saveError = ref('')
   const navigationError = ref('')
   const readBlocked = ref(false)
@@ -52,7 +53,14 @@ export const useTracker = defineStore('tracker', () => {
   const conflicts = ref<string[]>([])
   type Draft = { value: Assessment; label: string }
   const pending = shallowReactive(
-    new Map<string, Draft & { baseline: Assessment | undefined; levelId?: number }>(),
+    new Map<
+      string,
+      Draft & {
+        baseline: Assessment | undefined
+        persisted: Assessment | undefined
+        levelId?: number
+      }
+    >(),
   )
   const attendanceDraft = shallowRef<ReturnType<typeof attendanceContext>>()
   const attendanceSaved = ref('')
@@ -95,7 +103,7 @@ export const useTracker = defineStore('tracker', () => {
   }
   function resetBaseline() {
     return JSON.stringify([
-      ...[STORAGE_KEY, V3_KEY, LEGACY_KEY, BACKUP_KEY].map((k) => window.localStorage.getItem(k)),
+      ...[STORAGE_KEY, V3_KEY, LEGACY_KEY, BACKUP_KEY].map((k) => business.getItem(k)),
       [...pending],
       attendanceDraft.value,
     ])
@@ -138,7 +146,7 @@ export const useTracker = defineStore('tracker', () => {
     )
       return false
     const { key, owner, course, before, desired } = draft
-    const data = load(window.localStorage)
+    const data = load(business)
     const stored = data.attendance[key]
     if (
       !sameEntry(
@@ -159,7 +167,7 @@ export const useTracker = defineStore('tracker', () => {
     if (desired) data.attendance[key] = desired
     else delete data.attendance[key]
     try {
-      save(window.localStorage, data)
+      save(business, data)
     } catch {
       attendanceDraft.value = draft
       saveError.value = 'Attendance was not saved. Retry before moving on.'
@@ -265,7 +273,7 @@ export const useTracker = defineStore('tracker', () => {
           !attendanceDraft.value &&
           commitAttendance(attendance)
         )
-      const data = load(window.localStorage)
+      const data = load(business)
       if (action.type === 'discard') {
         if (
           activeTarget(data, action.target) ||
@@ -352,9 +360,9 @@ export const useTracker = defineStore('tracker', () => {
   let pageActive = true
   let disposed = false
   try {
-    snapshot.value = load(window.localStorage)
+    snapshot.value = load(business)
     try {
-      snapshot.value.selection = load(window.localStorage, window.sessionStorage).selection
+      snapshot.value.selection = load(business, navigation).selection
     } catch {
       navigationError.value =
         'Tab navigation could not be restored. Assessment records are unchanged.'
@@ -366,6 +374,19 @@ export const useTracker = defineStore('tracker', () => {
   }
   const selection = computed(() => snapshot.value.selection)
   const catalog = computed(() => snapshot.value)
+  // Capture the last validated values before overlaying drafts, including same-key conflicts.
+  const saved = computed<Snapshot | undefined>(() => {
+    if (readBlocked.value) return
+    const data = toRaw(snapshot.value)
+    if (!pending.size) return data
+    const records = { ...data.records }
+    for (const [key, edit] of pending) {
+      if (!activeTarget(data, key)) continue
+      if (edit.persisted) records[key] = edit.persisted
+      else delete records[key]
+    }
+    return { ...data, records }
+  })
   const classroom = computed(() => {
     const item =
       catalog.value.classrooms.find((c) => c.id === selection.value.classroomId) ??
@@ -431,7 +452,7 @@ export const useTracker = defineStore('tracker', () => {
     }
 
     try {
-      save(window.localStorage, toRaw(snapshot.value))
+      save(business, toRaw(snapshot.value))
       // Only a verified write, including a later retry, completes a level decision.
       for (const [key, edit] of writable) {
         pending.delete(key)
@@ -446,7 +467,7 @@ export const useTracker = defineStore('tracker', () => {
   }
   function persistSelection() {
     try {
-      saveNavigation(window.sessionStorage, selection.value)
+      saveNavigation(navigation, selection.value)
       navigationError.value = ''
     } catch {
       navigationError.value =
@@ -455,7 +476,7 @@ export const useTracker = defineStore('tracker', () => {
   }
   function refreshRecords(): boolean {
     try {
-      const data = hasEditLock.value ? initialize(window.localStorage) : load(window.localStorage)
+      const data = hasEditLock.value ? initialize(business) : load(business)
       const latest = data.records
       const changed: string[] = []
       const detached: typeof unavailable.value = []
@@ -466,6 +487,7 @@ export const useTracker = defineStore('tracker', () => {
         }
         if (!sameRecord(latest[key], edit.baseline) && !sameRecord(latest[key], edit.value))
           changed.push(key)
+        edit.persisted = latest[key]
         // Overlay only pending keys; unrelated records always come from validated current storage.
         latest[key] = { ...edit.value }
       }
@@ -545,9 +567,9 @@ export const useTracker = defineStore('tracker', () => {
   }
   function onStorage(event: StorageEvent) {
     if (
-      (event.key === STORAGE_KEY ||
-        event.key === V3_KEY ||
-        event.key === LEGACY_KEY ||
+      (event.key === scoped(STORAGE_KEY) ||
+        event.key === scoped(V3_KEY) ||
+        event.key === scoped(LEGACY_KEY) ||
         event.key === null) &&
       !hasEditLock.value
     )
@@ -623,7 +645,7 @@ export const useTracker = defineStore('tracker', () => {
     const absent =
       snapshot.value.attendance[attendanceKey(selection.value.studentId, selection.value.lessonId)]
     try {
-      const data = load(window.localStorage)
+      const data = load(business)
       if (
         activeTarget(data, key) &&
         sameEntry(
@@ -671,6 +693,7 @@ export const useTracker = defineStore('tracker', () => {
       pending.set(key, {
         levelId,
         baseline: original ? { ...original } : undefined,
+        persisted: original ? { ...original } : undefined,
         value,
         label:
           student.value.name +
@@ -753,7 +776,7 @@ export const useTracker = defineStore('tracker', () => {
     if (editBlocked.value || pending.size > unavailable.value.length)
       return 'Save pending changes before managing records.'
     try {
-      const data = load(window.localStorage)
+      const data = load(business)
       const item = catalogChange(data, action)
       if (!item) {
         refreshRecords()
@@ -794,7 +817,7 @@ export const useTracker = defineStore('tracker', () => {
         choice.studentId = roster.value[index + 1]?.id ?? roster.value[index - 1]?.id ?? ''
       }
       data.selection = recover(data, choice)
-      save(window.localStorage, data)
+      save(business, data)
       expireAction()
       snapshot.value = data
       if (unavailable.value.length) refreshRecords()
@@ -815,9 +838,9 @@ export const useTracker = defineStore('tracker', () => {
   function reset() {
     if (!hasEditLock.value) return
     try {
-      const fresh = freshSnapshot()
+      const fresh = initialData()
       // Reset is explicitly confirmed in the UI. Discard pending edits only after a successful write.
-      save(window.localStorage, fresh)
+      save(business, fresh)
       cancelTimer()
       composing = false
       generation.value++
@@ -833,8 +856,8 @@ export const useTracker = defineStore('tracker', () => {
       readBlocked.value = false
       persistSelection()
       try {
-        window.localStorage.removeItem(LEGACY_KEY)
-        window.localStorage.removeItem(BACKUP_KEY)
+        business.removeItem(LEGACY_KEY)
+        business.removeItem(BACKUP_KEY)
       } catch {
         saveError.value = 'Demo reset succeeded, but older backups could not be removed.'
       }
@@ -845,6 +868,7 @@ export const useTracker = defineStore('tracker', () => {
   }
   return {
     catalog,
+    saved,
     verifyEntry,
     attendanceDraft,
     attendanceSaved,
