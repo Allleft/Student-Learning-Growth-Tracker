@@ -3,7 +3,10 @@ import { Check, AlertCircle, PanelLeft, RotateCcw, ChevronDown } from '@lucide/v
 
 import { useTracker } from '../stores/tracker'
 import { useWorkspace } from '../stores/workspace'
-import { Users, BookOpen } from '@lucide/vue'
+import { useReports } from '../stores/reports'
+import { sample } from '../repositories/dataset'
+import { Users, BookOpen, ChartNoAxesColumn, FlaskConical } from '@lucide/vue'
+const r = useReports()
 const w = useWorkspace()
 const tracker = useTracker()
 defineProps<{ sidebarOpen: boolean }>()
@@ -16,15 +19,41 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
       ><span>stacker<span class="brand-dot">.</span></span>
     </div>
     <nav aria-label="Workspace" class="mode-nav">
-      <button :disabled="!!w.batch" :aria-pressed="!w.lessons" @click="w.switchMode(false)">
+      <button
+        :disabled="!!w.batch"
+        :aria-pressed="r.mode === 'students' || r.mode === 'progress'"
+        @click="r.select('students')"
+      >
         <Users :size="16" />Students
       </button>
-      <button :disabled="!!w.batch" :aria-pressed="w.lessons" @click="w.switchMode(true)">
+      <button
+        :disabled="!!w.batch"
+        :aria-pressed="r.mode === 'lessons'"
+        @click="r.select('lessons')"
+      >
         <BookOpen :size="16" />Lessons
+      </button>
+      <button
+        :disabled="!!w.batch"
+        :aria-pressed="r.mode === 'analytics'"
+        @click="r.select('analytics')"
+      >
+        <ChartNoAxesColumn :size="16" />Analytics
       </button>
     </nav>
     <div class="header-actions">
-      <span class="demo-badge"><span></span>Demo mode</span>
+      <button
+        class="demo-badge dataset"
+        :class="{ sample }"
+        :disabled="!!w.batch"
+        :aria-label="sample ? 'Exit sample data' : 'Explore sample data'"
+        :title="sample ? 'Return to my records' : 'Explore sample data'"
+        @click="r.changeDataset"
+      >
+        <FlaskConical :size="15" /><span>{{
+          sample ? 'Sample data · Exit' : 'Explore sample data'
+        }}</span>
+      </button>
       <span class="save-status" role="status"
         ><AlertCircle
           v-if="tracker.saveError || tracker.dirty || tracker.countDraft"
@@ -53,7 +82,7 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
   <div class="workspace-bar">
     <div class="class-switcher">
       <button
-        v-if="!w.lessons"
+        v-if="!w.lessons && r.mode !== 'analytics'"
         class="icon-button"
         :aria-expanded="sidebarOpen"
         aria-controls="student-sidebar"
@@ -80,12 +109,14 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
         ><ChevronDown :size="14" aria-hidden="true" />
       </div>
     </div>
-    <span class="workspace-label"
-      >{{ w.lessons ? 'Lessons' : 'Student workspace' }} <span>/</span>
-      <strong>{{
-        w.batch ? 'Quick Entry' : w.lessons ? 'Class overview' : 'Assessments'
-      }}</strong></span
-    >
+    <div v-if="!w.lessons && r.mode !== 'analytics'" class="student-tabs">
+      <button :aria-pressed="r.mode === 'students'" @click="r.select('students')">
+        Assessments</button
+      ><button :aria-pressed="r.mode === 'progress'" @click="r.select('progress')">Progress</button>
+    </div>
+    <span v-else class="workspace-label">{{
+      r.mode === 'analytics' ? 'Class analytics' : w.batch ? 'Quick Entry' : 'Class overview'
+    }}</span>
     <select
       class="term-picker"
       :disabled="!!w.batch"

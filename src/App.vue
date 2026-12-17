@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, nextTick, onMounted, watch } from 'vue'
+import { defineAsyncComponent, computed, ref, nextTick, onMounted, watch } from 'vue'
 import { AlertCircle } from '@lucide/vue'
 import AppHeader from './components/AppHeader.vue'
 import StudentSidebar from './components/StudentSidebar.vue'
@@ -28,7 +28,12 @@ import { useWorkspace } from './stores/workspace'
 import ClassOverview from './components/ClassOverview.vue'
 import QuickEntry from './components/QuickEntry.vue'
 const tracker = useTracker()
+import { useReports } from './stores/reports'
+import { sample } from './repositories/dataset'
+const Reports = defineAsyncComponent(() => import('./components/analytics/Reports.vue'))
 const w = useWorkspace()
+const r = useReports()
+const showRoster = computed(() => !w.lessons && r.mode !== 'analytics' && sidebarOpen.value)
 watch(
   () => [w.lessons, !!w.batch],
   () => {
@@ -75,19 +80,15 @@ function onStudentSelected() {
   />
   <div
     class="app-body"
-    :class="{ 'sidebar-closed': !sidebarOpen || w.lessons, 'lesson-mode': w.lessons }"
+    :class="{ 'sidebar-closed': !showRoster, 'lesson-mode': w.lessons, 'report-mode': !!r.page }"
   >
     <button
-      v-if="sidebarOpen && !w.lessons"
+      v-if="showRoster"
       class="sidebar-scrim"
       aria-label="Close student list"
       @click="sidebarOpen = false"
     ></button>
-    <StudentSidebar
-      v-if="sidebarOpen && !w.lessons"
-      @manage="openManager"
-      @select="onStudentSelected"
-    />
+    <StudentSidebar v-if="showRoster" @manage="openManager" @select="onStudentSelected" />
     <main id="workspace" tabindex="-1">
       <div class="workspace-content">
         <div
@@ -149,7 +150,15 @@ function onStudentSelected() {
             Discard change
           </button>
         </div>
-        <QuickEntry v-if="w.batch" />
+        <div v-if="sample" class="sample-strip">
+          Sample data · Fictional records only
+          <button :disabled="!!w.batch" @click="r.changeDataset">Return to my records</button>
+        </div>
+        <button v-if="r.previous && !w.batch" class="text-button report-back" @click="r.back">
+          ← Back to {{ r.previous === 'analytics' ? 'Analytics' : 'Progress' }}
+        </button>
+        <Reports v-if="r.page" />
+        <QuickEntry v-else-if="w.batch" />
         <ClassOverview v-else-if="w.lessons" @manage="openManager" />
         <template v-else>
           <StudentProfileHeader />
