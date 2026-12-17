@@ -5,7 +5,9 @@ import assert from 'node:assert/strict'
 import { chromium } from '@playwright/test'
 
 // CDP observes actual history navigation; synthetic lifecycle tests are reported separately.
-const output = '.local/m3'
+const portable = process.argv[2] === '--portable'
+const channel = portable ? process.argv[3] || 'chromium' : 'chromium'
+const output = portable ? '.local/rc/history/' + channel : '.local/m3'
 fs.mkdirSync(`${output}/verification`, { recursive: true })
 fs.mkdirSync(`${output}/screenshots`, { recursive: true })
 const root = path.resolve('dist')
@@ -32,7 +34,7 @@ const server = http.createServer((request, response) => {
   response.end(fs.readFileSync(file))
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-const origin = `http://127.0.0.1:${server.address().port}`
+const origin = portable ? 'http://127.0.0.1:8159' : `http://127.0.0.1:${server.address().port}`
 const results = []
 const init = `
 window.__documentToken = crypto.randomUUID();
@@ -126,8 +128,12 @@ async function run(browser, mode, scenario) {
     }
     const before = await evaluate(stateExpression)
     assert.equal(!!before.dialog, !progress && scenario !== 'save')
-    await cdp.send('Page.navigate', { url: origin + '/away.html' })
-    await wait(`!!document.getElementById('away')`)
+    await cdp.send('Page.navigate', { url: origin + (portable ? '/health' : '/away.html') })
+    await wait(
+      portable
+        ? `location.pathname === "/health" && document.body?.textContent.includes("Stacker/")`
+        : `!!document.getElementById('away')`,
+    )
     const other = await context.newPage()
     await other.goto(origin)
     await other.locator('#teacherNotes').fill('Saved elsewhere')
@@ -193,14 +199,16 @@ async function run(browser, mode, scenario) {
   }
 }
 try {
-  for (const mode of ['default-disabled', 'enabled']) {
+  for (const mode of portable ? ['enabled'] : ['default-disabled', 'enabled']) {
     const browser = await chromium.launch({
-      channel: 'chromium',
+      channel,
       headless: true,
       ...(mode === 'enabled' ? { ignoreDefaultArgs: ['--disable-back-forward-cache'] } : {}),
     })
     try {
-      for (const scenario of ['save', 'attendance', 'number', 'progress']) {
+      for (const scenario of portable
+        ? ['progress']
+        : ['save', 'attendance', 'number', 'progress']) {
         for (let attempt = 0; attempt < 3; attempt++) {
           if (
             results.some(
