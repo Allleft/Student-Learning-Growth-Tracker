@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
-import { classAnalysis, classRows, distribution, phaseNames, phases } from '../../domain/analytics'
+import { annual } from '../../repositories/dataset'
+import {
+  courses,
+  classAnalysis,
+  classRows,
+  distribution,
+  phaseNames,
+  phases,
+} from '../../domain/analytics'
 import {
   dimensions,
   titles,
@@ -38,10 +46,12 @@ const selected = computed(() =>
     ?.tiers.find((v) => v.value === r.tier?.value),
 )
 const trend = computed(() =>
-  props.lessons.map((l) => ({
-    lesson: l,
-    dist: distribution(classRows(props.data, l), r.phase, r.dimension),
-  })),
+  (annual ? courses(props.data, t.classroom.id, { ...r.scope, mode: 'all' }) : props.lessons).map(
+    (l) => ({
+      lesson: l,
+      dist: distribution(classRows(props.data, l), r.phase, r.dimension),
+    }),
+  ),
 )
 watch(
   () => r.tier,
@@ -158,7 +168,7 @@ function select(id: string) {
     <ChangePanel :group="true" :changes="stats.changes" />
     <section class="insight class-trend">
       <div class="line">
-        <h2>Class trend over time</h2>
+        <h2>Class trend over time{{ annual ? ' · All Terms' : '' }}</h2>
         <select v-model="r.dimension" aria-label="Trend dimension">
           <option v-for="d in dimensions" :key="d" :value="d">{{ titles[d] }}</option>
         </select>

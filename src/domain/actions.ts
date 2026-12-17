@@ -14,6 +14,7 @@ export function actionCopy(
   description: string,
   current: Assessment,
   sample = false,
+  annual = false,
 ) {
   switch (action.type) {
     case 'cancelAttendance':
@@ -26,9 +27,11 @@ export function actionCopy(
       return {
         title: 'Reset demo data?',
         message:
-          (sample
-            ? 'Replace sample data only? Your normal workspace will stay unchanged.'
-            : 'Replace your normal workspace? Sample data will stay unchanged.') +
+          (annual
+            ? 'Replace the 2026 full-year sample only? Your normal workspace and previous sample will stay unchanged.'
+            : sample
+              ? 'Replace sample data only? Your normal workspace will stay unchanged.'
+              : 'Replace your normal workspace? Sample data will stay unchanged.') +
           ' All edits, pending changes and older active records in this workspace will be removed. The original migration backup will be kept.',
         confirmLabel: 'Reset demo',
       }

@@ -41,7 +41,7 @@ import {
   type Request,
 } from '../domain/actions'
 import { attendanceKey, type Absence } from '../domain/overview'
-import { business, navigation, initialData, scoped, sample } from '../repositories/dataset'
+import { business, navigation, initialData, scoped, sample, annual } from '../repositories/dataset'
 export const useTracker = defineStore('tracker', () => {
   const snapshot = ref(initialData())
   const saveError = ref('')
@@ -249,7 +249,7 @@ export const useTracker = defineStore('tracker', () => {
                   : 'Mark this student absent in class? After Class will remain available.'),
             confirmLabel: attendance.before ? 'Remove absence' : 'Mark absent',
           }
-        : actionCopy(action, description, current.value, sample)),
+        : actionCopy(action, description, current.value, sample, annual)),
     })
     // The modal receives only a one-use ID. Its original target and baseline stay in this closure.
     execute = () => {

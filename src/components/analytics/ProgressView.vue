@@ -69,7 +69,13 @@ const metrics = computed(() => {
   </div>
   <section class="insight learn">
     <div class="line">
-      <h2>Learning Trends</h2>
+      <h2>
+        Learning Trends{{
+          r.scope.mode === 'all' && stats.rows.length > 16
+            ? ' · All Terms (' + stats.rows.length + ' lessons)'
+            : ''
+        }}
+      </h2>
       <div class="switch">
         <button :aria-pressed="!r.table" @click="r.table = false">Chart</button
         ><button :aria-pressed="r.table" @click="r.table = true">Table</button>
