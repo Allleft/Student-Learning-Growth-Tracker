@@ -1,5 +1,7 @@
 # Data integrity review
 
+Historical M1-R1 review below. Independent follow-up found a pending-data lifecycle gap; M1-R1.1 fixes it and supersedes the recovery claims here. See [root cause](M1_R1_1/ROOT_CAUSE.md), [fix](M1_R1_1/FIX_SUMMARY.md) and [new verification](M1_R1_1/TEST_REPORT.md).
+
 **PASS** for the tested M1-R1 scenarios.
 
 30 students × 2 phases × 3 dimensions = 180 real UI selections. The test encodes record index 0–59 as three base-5 digits plus one, yielding 60 distinct, reproducible level triplets. All 60 unique keys are compared against LocalStorage after refresh, then all 60 records are revisited through the UI. No omissions, duplicates or cross-record contamination were found.

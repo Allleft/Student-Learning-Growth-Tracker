@@ -4,6 +4,7 @@ import {
   assessmentKey,
   emptyAssessment,
   lessonComplete,
+  type Assessment,
   type Dimension,
   type Level,
   type Phase,
@@ -26,9 +27,17 @@ export const useTracker = defineStore('tracker', () => {
   const hasEditLock = ref(false)
   const lockMessage = ref('Checking whether another tab is editing…')
   const dirty = ref(false)
-  const editBlocked = computed(() => readBlocked.value || !hasEditLock.value)
+  const conflicts = ref<string[]>([])
+  const pending = new Map<string, { baseline: Assessment | undefined; value: Assessment }>()
+  const pendingMessage =
+    'Changes are kept in this tab, but could not be saved. Retry before closing or refreshing.'
+  const editBlocked = computed(
+    () => readBlocked.value || !hasEditLock.value || conflicts.value.length > 0,
+  )
   let releaseLock: (() => void) | undefined
-  let requesting = false
+  let lockAttempt: { epoch: number; ready: Promise<void>; done: Promise<void> } | undefined
+  let epoch = 0
+  let pageActive = true
   let disposed = false
   try {
     snapshot.value = load(window.localStorage)
@@ -67,15 +76,15 @@ export const useTracker = defineStore('tracker', () => {
     assessment(student.value.id, lesson.value.id, selection.value.phase),
   )
   function persist() {
-    if (editBlocked.value) return
+    if (!hasEditLock.value || !refreshRecords() || conflicts.value.length > 0) return
+    if (!dirty.value) return
     try {
       save(window.localStorage, snapshot.value)
+      pending.clear()
       dirty.value = false
       saveError.value = ''
     } catch {
-      dirty.value = true
-      saveError.value =
-        'Changes are kept in this tab, but could not be saved. Retry before closing or refreshing.'
+      saveError.value = pendingMessage
     }
   }
   function persistSelection() {
@@ -87,56 +96,97 @@ export const useTracker = defineStore('tracker', () => {
         'This tab’s navigation could not be saved. Assessment edits are kept separately.'
     }
   }
-  function refreshRecords() {
+  function sameRecord(a: Assessment | undefined, b: Assessment | undefined) {
+    return (
+      a === b ||
+      (!!a &&
+        !!b &&
+        a.independence === b.independence &&
+        a.number === b.number &&
+        a.complexity === b.complexity)
+    )
+  }
+  function refreshRecords(): boolean {
     try {
-      snapshot.value.records = load(window.localStorage).records
+      const latest = load(window.localStorage).records
+      const changed: string[] = []
+      for (const [key, edit] of pending) {
+        if (!sameRecord(latest[key], edit.baseline) && !sameRecord(latest[key], edit.value))
+          changed.push(key)
+        // Overlay only pending keys; unrelated records always come from validated current storage.
+        latest[key] = { ...edit.value }
+      }
+      snapshot.value.records = latest
+      conflicts.value = changed
       readBlocked.value = false
-      saveError.value = ''
+      saveError.value = changed.length
+        ? `Another tab changed ${changed.length} assessment(s) with unsaved edits here. Saving is blocked to protect both versions. Your selections remain in this tab; the other tab's saved records are unchanged. Retry checks for conflicts again. Reset demo discards all records, including these edits.`
+        : dirty.value
+          ? pendingMessage
+          : ''
+      return true
     } catch {
       readBlocked.value = true
       saveError.value =
-        'Stored data could not be opened. Your original data has been kept. Retry loading or reset the demo.'
+        'Stored data could not be opened. Your original data and any unsaved edits have been kept. Retry loading or reset the demo.'
+      return false
     }
   }
   async function startEditing(): Promise<void> {
-    if (hasEditLock.value || requesting || disposed) return
+    if (hasEditLock.value || disposed || !pageActive) return
+    if (lockAttempt) {
+      if (lockAttempt.epoch === epoch) return lockAttempt.ready
+      // Wait for an invalidated request/held callback to finish releasing the real browser lock.
+      await lockAttempt.done
+      return startEditing()
+    }
     if (!navigator.locks) {
       lockMessage.value =
         'Read-only: this browser cannot safely coordinate editing. Open this demo in a browser with Web Locks support.'
       return
     }
-    requesting = true
-    await new Promise<void>((ready) => {
-      void navigator.locks
-        .request(EDIT_LOCK, { ifAvailable: true }, async (lock) => {
-          requesting = false
-          if (!lock || disposed) {
+    let ready!: () => void
+    const attempt = {
+      epoch,
+      ready: new Promise<void>((resolve) => {
+        ready = resolve
+      }),
+      done: Promise.resolve(),
+    }
+    lockAttempt = attempt
+    attempt.done = navigator.locks
+      .request(EDIT_LOCK, { ifAvailable: true }, async (lock) => {
+        if (!lock || disposed || !pageActive || attempt.epoch !== epoch) {
+          if (!disposed && pageActive && attempt.epoch === epoch)
             lockMessage.value =
               'Read-only: another tab is editing. Close that tab, then enable editing here. You can still browse records.'
-            ready()
-            return
-          }
-          const held = new Promise<void>((release) => {
-            releaseLock = release
-          })
-          refreshRecords()
-          hasEditLock.value = true
-          lockMessage.value = ''
-          persistSelection()
           ready()
-          await held
-          hasEditLock.value = false
+          return
+        }
+        const held = new Promise<void>((release) => {
+          releaseLock = release
         })
-        .catch(() => {
-          requesting = false
+        refreshRecords()
+        hasEditLock.value = true
+        lockMessage.value = ''
+        persistSelection()
+        ready()
+        await held
+        if (attempt.epoch === epoch) hasEditLock.value = false
+      })
+      .catch(() => {
+        if (!disposed && pageActive && attempt.epoch === epoch)
           lockMessage.value =
             'Read-only: editing protection could not start. Try enabling editing again.'
-          ready()
-        })
-    })
+        ready()
+      })
+      .finally(() => {
+        if (lockAttempt === attempt) lockAttempt = undefined
+      })
+    return attempt.ready
   }
   function onStorage(event: StorageEvent) {
-    if (event.key === STORAGE_KEY && !hasEditLock.value) refreshRecords()
+    if ((event.key === STORAGE_KEY || event.key === null) && !hasEditLock.value) refreshRecords()
   }
   function beforeUnload(event: BeforeUnloadEvent) {
     if (dirty.value) {
@@ -145,12 +195,17 @@ export const useTracker = defineStore('tracker', () => {
     }
   }
   function releaseEditing() {
+    pageActive = false
+    epoch++
     releaseLock?.()
     releaseLock = undefined
     hasEditLock.value = false
   }
   function onPageShow(event: PageTransitionEvent) {
-    if (event.persisted) void startEditing()
+    if (event.persisted) {
+      pageActive = true
+      void startEditing()
+    }
   }
   window.addEventListener('storage', onStorage)
   window.addEventListener('beforeunload', beforeUnload)
@@ -166,31 +221,29 @@ export const useTracker = defineStore('tracker', () => {
   })
   function retry() {
     if (!hasEditLock.value) return
-    if (!readBlocked.value) {
-      persist()
-      persistSelection()
-      return
-    }
-    try {
-      snapshot.value.records = load(window.localStorage).records
-      readBlocked.value = false
-      saveError.value = ''
-    } catch {
-      saveError.value = 'Stored data still cannot be opened. It has not been overwritten.'
-    }
+    persist()
+    persistSelection()
+  }
+  function changeRecord(key: string, value: Assessment) {
+    const baseline = pending.get(key)?.baseline ?? snapshot.value.records[key]
+    if (!pending.has(key))
+      pending.set(key, { baseline: baseline ? { ...baseline } : undefined, value })
+    else pending.get(key)!.value = value
+    snapshot.value.records[key] = value
+    dirty.value = true
+    persist()
   }
   function setLevel(dimension: Dimension, level: Level | null) {
     if (editBlocked.value) return
     const key = assessmentKey(student.value.id, lesson.value.id, selection.value.phase)
-    snapshot.value.records[key] = { ...current.value, [dimension]: level }
-    persist()
+    changeRecord(key, { ...current.value, [dimension]: level })
   }
   function clearPhase() {
     if (editBlocked.value) return
-    snapshot.value.records[
-      assessmentKey(student.value.id, lesson.value.id, selection.value.phase)
-    ] = emptyAssessment()
-    persist()
+    changeRecord(
+      assessmentKey(student.value.id, lesson.value.id, selection.value.phase),
+      emptyAssessment(),
+    )
   }
   function selectStudent(id: string) {
     if (!roster.value.some((item) => item.id === id)) return
@@ -228,10 +281,21 @@ export const useTracker = defineStore('tracker', () => {
   }
   function reset() {
     if (!hasEditLock.value) return
-    snapshot.value = freshSnapshot()
-    readBlocked.value = false
-    persist()
-    persistSelection()
+    try {
+      const fresh = freshSnapshot()
+      // Reset is explicitly confirmed in the UI. Discard pending edits only after a successful write.
+      save(window.localStorage, fresh)
+      snapshot.value = fresh
+      pending.clear()
+      conflicts.value = []
+      dirty.value = false
+      saveError.value = ''
+      readBlocked.value = false
+      persistSelection()
+    } catch {
+      saveError.value =
+        'Demo could not be reset. Existing records and unsaved edits have been kept. Retry saving pending edits or try Reset demo again.'
+    }
   }
   return {
     selection,
@@ -248,6 +312,7 @@ export const useTracker = defineStore('tracker', () => {
     editBlocked,
     lockMessage,
     dirty,
+    conflicts,
     startEditing,
     persistSelection,
     readBlocked,

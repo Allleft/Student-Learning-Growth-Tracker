@@ -2,7 +2,7 @@
 
 A local, teacher-facing demo for recording student reflections across **Independence**, **Number**, and **Complexity**. The three interactive Stacks preserve the paper rubric's five levels, pastel colors, labels, bottom headings, and top-to-bottom order.
 
-**Current implementation: M1-R1.** Refined selection emphasis, compact desktop/tablet layouts, protected cross-tab editing, and expanded engineering verification. M2 remains out of scope.
+**Current implementation: M1-R1.1.** M1-R1's interface and single-editor model are retained, with targeted protection for pending edits during lock/BFCache recovery. See the [recovery fix](docs/M1_R1_1/FIX_SUMMARY.md) and [current regression results](docs/M1_R1_1/TEST_REPORT.md). M2 remains out of scope.
 
 ## Run locally
 
@@ -35,6 +35,7 @@ The student list supports case-insensitive search and can be collapsed for iPad.
 - Null means unrecorded; levels are not converted into grades, averages, or rankings.
 - Schema-v2 assessment data in `localStorage` under the historical `stacker.demo.v1` key, keyed by student, lesson, and phase. Valid v1 data migrates on the next successful edit. Navigation is stored separately in per-tab `sessionStorage`.
 - Saves happen immediately. A failed write keeps edits in memory and displays **Retry save**. Avoid closing or refreshing until saving succeeds.
+- Recovery merges pending edits with the latest stored records. If another tab changed the same assessment, saving is explicitly blocked and local selections remain visible; Retry rechecks without choosing a winner. There is no automatic conflict-resolution UI. Reset is a confirmed reset of all demo data, not a merge operation.
 - Corrupt/unsupported data is preserved, with editing disabled until loading succeeds or the user explicitly resets the demo.
 - Use the reset icon in the top bar, then **Reset demo**, to restore the original fixtures. Cancel leaves changes intact.
 - Only one tab may edit at a time, protected by an exclusive browser Web Lock. Other tabs explicitly show **Read-only** while remaining available for browsing. Close the editing tab and choose **Enable editing** in the other tab to reload the latest records and continue safely. Browser support for Web Locks is required to edit.
@@ -56,6 +57,8 @@ npm run preview
 Playwright starts the development server automatically and saves generated screenshots to the ignored `.local/screenshots/` directory. Build output goes to `dist/`.
 
 On Windows, `node scripts/verify.mjs` performs a clean install, all checks, JSON audits and a production-preview browser check. Stop this project's development server first. It saves command logs, measured viewports and data-integrity results under `.local/r1/verification/`; M1-R1 screenshots are in `.local/r1/screenshots/`. Development port 8157 and preview port 8158 must be available. Do not stop unrelated services.
+
+For the targeted recovery regression, run `node scripts/verify-recovery.mjs`. This runs the required checks, all existing and new tests, a build, and actual Chromium history-navigation probes. Results are saved in `.local/r1-1/verification/`. The BFCache probe uses the full bundled Chromium (`channel: 'chromium'`), an ephemeral localhost port, and records real `pageshow.persisted` values; it distinguishes cached recovery from ordinary page reconstruction.
 
 ## Architecture
 

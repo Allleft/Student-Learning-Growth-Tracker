@@ -17,8 +17,11 @@ defineEmits<{ toggleSidebar: []; reset: [] }>()
     <div class="header-actions">
       <span class="demo-badge"><span></span>Demo mode</span>
       <span class="save-status" role="status"
-        ><AlertCircle v-if="tracker.saveError" :size="15" /><Check v-else :size="15" />{{
-          tracker.saveError || tracker.navigationError
+        ><AlertCircle v-if="tracker.saveError || tracker.dirty" :size="15" /><Check
+          v-else
+          :size="15"
+        />{{
+          tracker.dirty || tracker.saveError || tracker.navigationError
             ? 'Not saved'
             : !tracker.hasEditLock
               ? 'Read-only tab'
