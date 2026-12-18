@@ -105,8 +105,12 @@ try:
         digest = json.loads(Path('.local/rc2/verification/isolation.json').read_text())['resetDigest']
         assert digest == '5797b2cc146c34abbf7e43b4d96070345e760215fbf2897e8d18daa7bc2863b1'
         print('PASS RC.2 sample digest', digest)
-        print('Assets', {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                         for p in (root / 'app').rglob('*') if p.is_file()})
+        assets = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                  for p in (root / 'app').rglob('*') if p.is_file()}
+        print('Assets', assets)
+        # Fingerprint of the seven accepted Windows RC.2 client files.
+        fingerprint = hashlib.sha256(json.dumps(assets, sort_keys=True).encode()).hexdigest()
+        assert fingerprint == '630aade9c355bd3d470d00051e90bbffa6a334cfb997250f64cc5afea2dbef38'
 finally:
     run('Stop')
 stopped()
