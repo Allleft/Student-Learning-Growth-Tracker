@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stacker Mac 教师使用指南</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f5f8f6;
+        color: #183731;
+        font:
+          17px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          sans-serif;
+      }
+      main {
+        max-width: 920px;
+        margin: auto;
+        padding: 30px 5%;
+      }
+      header {
+        padding: 26px 0;
+        border-bottom: 4px solid #18675b;
+      }
+      small {
+        font-weight: 600;
+        color: #18675b;
+        letter-spacing: 0.08em;
+      }
+      h1,
+      h2 {
+        line-height: 1.26;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 3rem);
+        margin: 0.3em 0;
+      }
+      h2 {
+        margin: 0 0 0.6em;
+        font-size: 1.45rem;
+      }
+      a {
+        color: #12584e;
+        overflow-wrap: anywhere;
+      }
+      section {
+        padding: 25px;
+        margin: 24px 0;
+        background: white;
+        border: 1px solid #d8e5df;
+        border-radius: 14px;
+      }
+      aside {
+        border-left: 4px solid #c58a1e;
+        background: #fff5db;
+        padding: 12px 18px;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid #dde7e1;
+        margin-top: 18px;
+      }
+      li {
+        margin: 0.6em 0;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-top: 16px;
+      }
+      strong {
+        color: #104d43;
+      }
+      p:last-child {
+        margin-bottom: 0;
+      }
+      @media print {
+        body {
+          background: white;
+          font-size: 11pt;
+        }
+        section {
+          break-inside: avoid;
+        }
+        nav {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>STACKER / 1.0.0-rc.2 · macOS 13.5+ · Apple Silicon &amp; Intel</small>
+        <h1>Stacker Mac 教师使用指南</h1>
+        <a href="TEACHER_GUIDE_EN.html">English</a>
+        <nav>
+          <a href="#s0">1. 从 Finder 启动</a><a href="#s1">2. 进入虚构学年</a
+          ><a href="#s2">3. 比较课堂与课后</a><a href="#s3">4. 继续录入课程</a
+          ><a href="#s4">5. 查看个人成长</a><a href="#s5">6. 查看班级分布</a
+          ><a href="#s6">7. 保存、停止与重启</a>
+        </nav>
+      </header>
+      <section id="s0">
+        <h2>1. 从 Finder 启动</h2>
+        <p>
+          从 Safari、Chrome、微信、邮件或网盘保存 ZIP 到本机。在 Finder 中双击解压。如果 Safari
+          已经解压，直接使用解压后的文件夹。请把整个文件夹保存在本机，不要在附件预览中运行。下载后无需安装软件或联网。
+        </p>
+        <p>
+          双击 <strong>Start Stacker.command</strong>。终端会打开，等待显示 “Stacker is
+          ready”。默认浏览器会自动打开，此时可以关闭终端。如浏览器未打开，请在常用浏览器访问
+          <a href="http://127.0.0.1:8159">http://127.0.0.1:8159</a>。
+        </p>
+        <aside>
+          Stacker 脚本没有 Apple Developer ID 签名和公证。如 macOS
+          无法验证开发者，请先核实发送者与文件来源。仅对已确认可信的文件，在尝试打开后进入<strong
+            >系统设置 → 隐私与安全性 → 仍要打开</strong
+          >，如有此选项，按提示确认后重试。停止脚本或内置 node
+          可能另有提示。如提示损坏、有害或受学校策略限制，请停止操作并联系 IT。保留系统安全保护。
+        </aside>
+      </section>
+      <section id="s1">
+        <h2>2. 进入虚构学年</h2>
+        <p>
+          点击 <strong>Explore sample data → Load full-year sample data</strong>。编辑前确认有 2026
+          样本提示条。服务运行时也可<a href="http://127.0.0.1:8159/?dataset=sample&amp;year=2026"
+            >直接进入全年样本</a
+          >。点击 <strong>Return to my records</strong> 退出。全年样本内的 Reset demo data
+          会在确认后丢弃该样本的修改。
+        </p>
+        <p>
+          在 Students 选择 5A、Emily Chen、第 3 课 Animals。进入 In Class，在三座 Stack
+          各选一级。有信息时可添加具体数量、反思或备注。未知内容请留空。
+        </p>
+        <img src="images/05_InClass_Assessment.png" alt="进入虚构学年" />
+      </section>
+      <section id="s2">
+        <h2>3. 比较课堂与课后</h2>
+        <p>
+          点击 After Class 查看课后记录，再点 Compare 对比三个维度。Emily 的示例从 2/3/2 变为
+          3/4/2。日语例句用于虚构演示，未经正式教研认证。
+        </p>
+        <img src="images/07_Compare.png" alt="比较课堂与课后" />
+      </section>
+      <section id="s3">
+        <h2>4. 继续录入课程</h2>
+        <p>
+          在 Lessons 选择 5A、Term 4、Final Presentation。筛选 Incomplete，再打开 Quick
+          Entry。选择等级后点击 Save &amp; Next。用 Review incomplete
+          复查未完成的记录。缺席请单独标记。
+        </p>
+        <img src="images/10_Quick_Entry.png" alt="继续录入课程" />
+      </section>
+      <section id="s4">
+        <h2>5. 查看个人成长</h2>
+        <p>
+          在 Students 点击 Progress，选择 All Terms。对比 Sophie Anderson 与 Ethan Davis 的 32
+          课趋势。悬停数据点或点击 Table
+          查看准确值。展开时间线阅读反思。断点表示缺失记录或课堂缺席。
+        </p>
+        <img src="images/14_Learning_Trends.png" alt="查看个人成长" />
+      </section>
+      <section id="s5">
+        <h2>6. 查看班级分布</h2>
+        <p>
+          打开
+          Analytics，选择班级、学期、课程和阶段。点击等级查看对应学生。顶部统计显示当前课次，向下滚动查看全年趋势。
+        </p>
+        <img src="images/18_Distribution.png" alt="查看班级分布" />
+      </section>
+      <section id="s6">
+        <h2>7. 保存、停止与重启</h2>
+        <p>
+          等到出现
+          <strong>Saved on this device</strong
+          >。如保存失败，保持该页面打开，检查可用空间，关闭其他编辑标签页后点击 Retry。数据存在当前
+          Mac
+          的当前浏览器配置中。请勿使用无痕模式或清除网站数据。更换浏览器、配置或电脑后，记录不会自动同步。发送文件夹不会带走编辑记录。
+        </p>
+        <p>
+          在同一文件夹双击
+          <strong>Stop Stacker.command</strong
+          >。仅关闭浏览器不会停服。移动整个文件夹前请先停服，再双击 Start Stacker.command
+          重启。若提示端口 8159 占用，请在原文件夹停止旧副本或联系 IT。若文件缺失或无法执行，请用
+          Finder 将原始 ZIP 重新完整解压到新文件夹。
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

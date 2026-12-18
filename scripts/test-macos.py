@@ -23,6 +23,7 @@ for cpu in ('arm64', 'x64'):
     assert binary.stat().st_mode & 0o777 == 0o755
     subprocess.run(['file', binary], check=True)
     subprocess.run(['codesign', '--verify', '--strict', '--verbose=2', binary], check=True)
+    subprocess.run(['codesign', '-dv', '--verbose=2', binary], check=True)
     if cpu == arch:
         node = binary
         assert subprocess.check_output([binary, '-p', 'process.arch'], text=True).strip() == cpu
@@ -75,7 +76,8 @@ finally:
     other.wait(timeout=5)
 print('PASS conflict and unrelated Node protection')
 try:
-    run(browser=True)
+    assert 'Open the address above' not in run(browser=True)
+    print('PASS macOS open returned success')
     first = health()
     run()
     assert first == health()

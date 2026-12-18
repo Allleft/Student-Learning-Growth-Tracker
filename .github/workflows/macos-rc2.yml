@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Get official Node archives
@@ -37,9 +37,10 @@ jobs:
           echo 'document.title = "Stacker CI"' > .local/probe/ready.js
           python3 scripts/package-macos.py --out .local/probe-build --runner-dist .local/probe
           python3 -u scripts/test-macos.py .local/probe-build/*.zip
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24.13.1
+          package-manager-cache: false
       - name: Build the RC.2 client and run annual browser tests
         run: |
           npm ci --no-audit

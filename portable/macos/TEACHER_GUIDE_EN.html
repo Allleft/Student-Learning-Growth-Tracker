@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Stacker for Mac · Teacher guide</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f5f8f6;
+        color: #183731;
+        font:
+          17px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          sans-serif;
+      }
+      main {
+        max-width: 920px;
+        margin: auto;
+        padding: 30px 5%;
+      }
+      header {
+        padding: 26px 0;
+        border-bottom: 4px solid #18675b;
+      }
+      small {
+        font-weight: 600;
+        color: #18675b;
+        letter-spacing: 0.08em;
+      }
+      h1,
+      h2 {
+        line-height: 1.26;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 3rem);
+        margin: 0.3em 0;
+      }
+      h2 {
+        margin: 0 0 0.6em;
+        font-size: 1.45rem;
+      }
+      a {
+        color: #12584e;
+        overflow-wrap: anywhere;
+      }
+      section {
+        padding: 25px;
+        margin: 24px 0;
+        background: white;
+        border: 1px solid #d8e5df;
+        border-radius: 14px;
+      }
+      aside {
+        border-left: 4px solid #c58a1e;
+        background: #fff5db;
+        padding: 12px 18px;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid #dde7e1;
+        margin-top: 18px;
+      }
+      li {
+        margin: 0.6em 0;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-top: 16px;
+      }
+      strong {
+        color: #104d43;
+      }
+      p:last-child {
+        margin-bottom: 0;
+      }
+      @media print {
+        body {
+          background: white;
+          font-size: 11pt;
+        }
+        section {
+          break-inside: avoid;
+        }
+        nav {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>STACKER / 1.0.0-rc.2 · macOS 13.5+ · Apple Silicon &amp; Intel</small>
+        <h1>Stacker for Mac · Teacher guide</h1>
+        <a href="TEACHER_GUIDE_ZH.html">简体中文</a>
+        <nav>
+          <a href="#s0">1. Start from Finder</a><a href="#s1">2. Explore a fictional year</a
+          ><a href="#s2">3. Compare the two attempts</a><a href="#s3">4. Finish a lesson</a
+          ><a href="#s4">5. Review progress</a><a href="#s5">6. Check class patterns</a
+          ><a href="#s6">7. Save, stop and restart</a>
+        </nav>
+      </header>
+      <section id="s0">
+        <h2>1. Start from Finder</h2>
+        <p>
+          After downloading in Safari or Chrome, or saving an attachment from email, chat or a
+          shared drive, find the ZIP in Finder. Double-click it once. If Safari already expanded it,
+          use that folder. Keep the whole folder locally on your Mac. No installation or internet
+          connection is needed after download.
+        </p>
+        <p>
+          Double-click <strong>Start Stacker.command</strong>. Terminal opens. Wait for “Stacker is
+          ready”. Your default browser should open automatically. You can then close Terminal. If
+          needed, open <a href="http://127.0.0.1:8159">http://127.0.0.1:8159</a> in your usual
+          browser.
+        </p>
+        <aside>
+          Stacker scripts have no Apple Developer ID signature or notarisation. If macOS cannot
+          verify the developer, first check the sender and the original download. For a trusted item
+          only, after attempting to open it, go to
+          <strong>System Settings → Privacy &amp; Security → Open Anyway</strong> for that item if
+          offered. Follow the prompt and retry. The Stop script or bundled node may prompt
+          separately. If the item is damaged, reported harmful or blocked by school policy, stop and
+          contact IT. Keep security protections on.
+        </aside>
+      </section>
+      <section id="s1">
+        <h2>2. Explore a fictional year</h2>
+        <p>
+          Select <strong>Explore sample data → Load full-year sample data</strong>. Check the 2026
+          sample banner before editing. You can also open
+          <a href="http://127.0.0.1:8159/?dataset=sample&amp;year=2026">the full year</a> while
+          Stacker is running. Choose <strong>Return to my records</strong> to leave. Reset demo data
+          in the annual sample discards its edits after confirmation.
+        </p>
+        <p>
+          In Students choose 5A, Emily Chen and lesson 3, Animals. Pick one level on each stack for
+          In Class. Add Actual Number, reflections or notes when available. Leave unknown fields
+          blank.
+        </p>
+        <img src="images/05_InClass_Assessment.png" alt="Explore a fictional year" />
+      </section>
+      <section id="s2">
+        <h2>3. Compare the two attempts</h2>
+        <p>
+          Select After Class to review the second attempt. Open Compare and look at the three levels
+          side by side. Emily's example changes from 2/3/2 to 3/4/2. Japanese phrases are fictional
+          examples without formal teacher certification.
+        </p>
+        <img src="images/07_Compare.png" alt="Compare the two attempts" />
+      </section>
+      <section id="s3">
+        <h2>4. Finish a lesson</h2>
+        <p>
+          In Lessons choose 5A, Term 4, Final Presentation. Filter to Incomplete and open Quick
+          Entry. Choose levels, then Save &amp; Next. Use Review incomplete to revisit unfinished
+          entries. Record absence separately.
+        </p>
+        <img src="images/10_Quick_Entry.png" alt="Finish a lesson" />
+      </section>
+      <section id="s4">
+        <h2>5. Review progress</h2>
+        <p>
+          In Students choose Progress and All Terms. Compare Sophie Anderson and Ethan Davis over 32
+          lessons. Hover over a point or choose Table for exact values. Expand a timeline row to
+          read reflections. Gaps indicate missing observations or classroom absence.
+        </p>
+        <img src="images/14_Learning_Trends.png" alt="Review progress" />
+      </section>
+      <section id="s5">
+        <h2>6. Check class patterns</h2>
+        <p>
+          Open Analytics. Choose a class, term, lesson and phase. Select a level to see contributing
+          students. The metrics describe the selected lesson. Scroll down for the full-year trend.
+        </p>
+        <img src="images/18_Distribution.png" alt="Check class patterns" />
+      </section>
+      <section id="s6">
+        <h2>7. Save, stop and restart</h2>
+        <p>
+          Wait for <strong>Saved on this device</strong>. If saving fails, keep the tab open, check
+          storage and use Retry. Close other editing tabs before trying again. Records live in this
+          browser profile on this Mac. Avoid private browsing and clearing website data. Another
+          profile, browser or computer has separate records. Sending the folder does not transfer
+          edits.
+        </p>
+        <p>
+          Double-click <strong>Stop Stacker.command</strong> in the same folder. Closing the browser
+          alone leaves Stacker running. Stop before moving the whole folder, then double-click Start
+          Stacker.command to restart. If port 8159 is busy, stop your previous copy from its
+          original folder or ask IT for help. If files are missing or cannot run, use Finder to
+          extract a fresh copy of the original ZIP.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
