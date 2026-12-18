@@ -1,9 +1,9 @@
 import { createServer } from 'node:http'
 import net from 'node:net'
 import { createHash, randomUUID } from 'node:crypto'
-import { readFileSync, realpathSync } from 'node:fs'
-import { join, extname } from 'node:path'
-import { spawn } from 'node:child_process'
+import { readFileSync, realpathSync, lstatSync, mkdirSync, unlinkSync } from 'node:fs'
+import { join, extname, sep } from 'node:path'
+import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 
 const root = realpathSync(join(import.meta.dirname, '..'))
@@ -13,9 +13,31 @@ const build = JSON.parse(read('VERSION.json'))
 const host = '127.0.0.1'
 const port = 8159
 const url = 'http://' + host + ':' + port
-const identity = sha(JSON.stringify([root.toLowerCase(), build.version, build.commit]))
-// Only a local process can talk to this package's control pipe. HTTP has no stop operation.
-const pipe = '\\\\.\\pipe\\Stacker-' + identity
+const mac = process.platform === 'darwin'
+// A directory's device and inode survive a rename on the same volume.
+function location() {
+  if (!mac) return root.toLowerCase()
+  const { dev, ino } = lstatSync(root, { bigint: true })
+  return String(dev) + '-' + ino
+}
+const identity = sha(JSON.stringify([location(), build.version, build.commit]))
+const controlDir = mac ? '/tmp/stacker-' + process.getuid() : ''
+const pipe = mac ? join(controlDir, identity + '.sock') : '\\\\.\\pipe\\Stacker-' + identity
+
+function privateDirectory() {
+  mkdirSync(controlDir, { recursive: true, mode: 0o700 })
+  const dir = lstatSync(controlDir)
+  if (!dir.isDirectory() || dir.uid !== process.getuid() || (dir.mode & 0o077) !== 0)
+    throw Error('Unsafe Stacker control directory. Ask for help.')
+}
+
+// Only the process that already owns 8159 can replace a stale socket.
+function clearStaleSocket() {
+  const old = lstatSync(pipe, { throwIfNoEntry: false })
+  if (!old) return
+  if (!old.isSocket() || old.uid !== process.getuid()) throw Error('Invalid control socket.')
+  unlinkSync(pipe)
+}
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -38,7 +60,7 @@ function assets() {
     if (
       !mime ||
       !/^app\/(?:assets\/)?[\w.-]+$/.test(path) ||
-      !realpathSync(file).startsWith(app + '\\')
+      !realpathSync(file).startsWith(app + sep)
     )
       throw Error('Invalid application file.')
     const bytes = readFileSync(file)
@@ -66,6 +88,11 @@ async function verify(id) {
   if (!res.ok || (await res.text()) !== id) throw Error('Stacker identity check failed.')
 }
 function open() {
+  if (mac) {
+    process.send({ ready: true })
+    process.disconnect()
+    return
+  }
   console.log('Stacker v' + build.version + ' is ready at ' + url)
   if (!process.env.STACKER_TEST) {
     const child = spawn(
@@ -77,21 +104,45 @@ function open() {
     child.unref()
   }
 }
+// Finder runs .command in Terminal. The detached server has no terminal descriptors.
+async function launchMac() {
+  const child = spawn(process.execPath, [process.argv[1], 'serve'], {
+    detached: true,
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    cwd: '/',
+  })
+  const message = await new Promise((resolve, reject) => {
+    child.once('error', reject)
+    child.once('message', resolve)
+    child.once('exit', () => reject(Error('Stacker could not start. Check the extracted folder.')))
+  })
+  child.unref()
+  if (!message.ready) throw Error(message.error)
+  console.log('Stacker is ready at ' + url + '. You can close Terminal.')
+  if (!process.env.STACKER_TEST && spawnSync('/usr/bin/open', [url]).status !== 0)
+    console.log('Open the address above in your browser.')
+}
 async function main() {
+  const runtime = mac ? join('darwin-' + process.arch, 'bin', 'node') : 'node.exe'
   if (
-    realpathSync(process.execPath) !== realpathSync(join(root, 'runtime', 'node.exe')) ||
+    realpathSync(process.execPath) !== realpathSync(join(root, 'runtime', runtime)) ||
     process.version !== build.runtime ||
-    process.arch !== 'x64' ||
+    !(mac ? ['arm64', 'x64'] : ['x64']).includes(process.arch) ||
     build.origin !== url
   )
     throw Error('Wrong runtime or package version.')
+  if (mac) {
+    privateDirectory()
+    if (process.argv[2] === 'start') return launchMac()
+    if (process.argv[2] !== 'stop' && !process.send) throw Error('Use Start Stacker.command.')
+  }
   const prefix = 'Stacker/' + build.version + '/' + identity + '/'
   if (process.argv[2] === 'stop') {
     let id
     try {
       id = await control('status')
     } catch (e) {
-      if (e.code !== 'ENOENT') throw e
+      if (e.code !== 'ENOENT' && !(mac && e.code === 'ECONNREFUSED')) throw e
       console.log('This copy of Stacker is already stopped.')
       return
     }
@@ -165,6 +216,7 @@ async function main() {
     })
   })
   try {
+    if (mac) clearStaleSocket()
     local.listen(pipe)
     await once(local, 'listening')
     await verify(id)
@@ -174,11 +226,12 @@ async function main() {
     throw e
   }
   open()
-  console.log('Keep this window open. Double-click Stop Stacker to finish.')
+  if (!mac) console.log('Keep this window open. Double-click Stop Stacker to finish.')
 }
 main().catch((e) => {
-  console.error(
-    e.code === 'ENOENT' ? 'Missing files. Extract the complete Stacker ZIP again.' : e.message,
-  )
+  const error =
+    e.code === 'ENOENT' ? 'Missing files. Extract the complete Stacker ZIP again.' : e.message
+  if (mac && process.send && process.connected) process.send({ error })
+  else console.error(error)
   process.exitCode = 1
 })
