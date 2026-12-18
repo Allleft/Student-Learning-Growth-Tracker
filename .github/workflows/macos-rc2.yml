@@ -1,0 +1,49 @@
+name: RC.2 Mac portable checks
+on:
+  push:
+    branches: [release/macos-1.0.0-rc.2]
+    paths:
+      - '.github/workflows/macos-rc2.yml'
+      - 'portable/server/**'
+      - 'portable/macos/**/*.sh'
+      - 'portable/macos/*.command'
+      - 'scripts/*macos.py'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get official Node archives
+        run: |
+          mkdir -p .local/mac/inputs
+          cd .local/mac/inputs
+          for name in SHASUMS256.txt node-v24.13.1-darwin-{arm64,x64}.tar.gz; do
+            curl -fsSL --retry 3 "https://nodejs.org/dist/v24.13.1/$name" -o "$name"
+          done
+      - name: Check native lifecycle independently of development dependencies
+        run: |
+          mkdir -p .local/probe
+          echo '<script src="/ready.js"></script>' > .local/probe/index.html
+          echo 'document.title = "Stacker CI"' > .local/probe/ready.js
+          python3 scripts/package-macos.py --out .local/probe-build --runner-dist .local/probe
+          python3 -u scripts/test-macos.py .local/probe-build/*.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.13.1
+      - name: Build the RC.2 client and run annual browser tests
+        run: |
+          npm ci --no-audit
+          npm run build
+          npx playwright install chromium
+          python3 scripts/package-macos.py --out .local/client-build --runner-dist dist
+          python3 -u scripts/test-macos.py .local/client-build/*.zip --browser-tests

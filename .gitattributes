@@ -1,1 +1,3 @@
 portable/*.cmd text eol=crlf
+portable/macos/** text eol=lf
+portable/server/*.mjs text eol=lf
